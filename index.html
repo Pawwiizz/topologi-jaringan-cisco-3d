@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Topologi Jaringan Cisco 3D - Kelompok 3</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0b1120;
+    color: #f8fafc;
+    overflow: hidden;
+  }
+  #c { width: 100vw; height: 100vh; display: block; }
+
+  #header-info {
+    position: absolute; top: 18px; left: 18px; z-index: 10;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px; padding: 14px 18px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+    max-width: 410px;
+  }
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.8px; color: #38bdf8;
+    background: rgba(56, 189, 248, 0.14);
+    padding: 3px 9px; border-radius: 999px; margin-bottom: 6px;
+  }
+  #header-info h1 { font-size: 18px; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
+  .sub { font-size: 12.5px; color: #94a3b8; margin-bottom: 8px; }
+  .hint { font-size: 11.5px; color: #cbd5e1; border-top: 1px solid #1e293b; padding-top: 8px; }
+
+  #legenda {
+    position: absolute; bottom: 18px; left: 18px; z-index: 10;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid #1e293b; border-radius: 10px;
+    padding: 10px 14px; backdrop-filter: blur(8px);
+    display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #cbd5e1;
+  }
+  .leg-item { display: flex; align-items: center; gap: 6px; }
+  .line-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  #panel-konfig {
+    position: absolute; top: 18px; right: 18px; z-index: 20;
+    width: 440px; max-width: calc(100vw - 36px); max-height: calc(100vh - 36px);
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid #38bdf8; border-radius: 14px;
+    padding: 18px; display: none; flex-direction: column;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(10px);
+  }
+  #panel-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 1px solid #1e293b; padding-bottom: 12px; margin-bottom: 12px;
+  }
+  #judul-perangkat { font-size: 18px; font-weight: 700; color: #38bdf8; }
+  #sub-peran { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+  #btn-close {
+    background: #ef4444; color: #fff; border: none; border-radius: 6px;
+    padding: 5px 10px; font-weight: 700; cursor: pointer; font-size: 12px;
+  }
+  #fungsi-box {
+    background: rgba(30, 41, 59, 0.75); border-left: 3px solid #10b981;
+    padding: 10px 12px; border-radius: 6px; font-size: 12.5px;
+    line-height: 1.5; color: #e2e8f0; margin-bottom: 12px;
+  }
+  .cli-toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px; font-size: 11.5px; color: #94a3b8;
+  }
+  #btn-copy {
+    background: #0284c7; color: #fff; border: none; border-radius: 5px;
+    padding: 4px 10px; font-size: 11.5px; cursor: pointer; font-weight: 600;
+  }
+  #isi-konfig {
+    background: #020617; border: 1px solid #1e293b; border-radius: 8px;
+    padding: 12px; font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 12px; line-height: 1.55; color: #34d399;
+    overflow-y: auto; white-space: pre-wrap; flex: 1;
+  }
+</style>
+</head>
+<body>
+
+<div id="header-info">
+  <div class="tag">PROJECT KELOMPOK 3</div>
+  <h1>3D Network Topology</h1>
+  <div class="sub">BGP (AS 100/200) • OSPF Area 0 • Static Routing • DHCP • DNS & WEB</div>
+  <div class="hint">🖱️ Klik perangkat untuk detail & CLI • Drag kiri putar 3D • Scroll zoom</div>
+</div>
+
+<div id="legenda">
+  <div class="leg-item"><span class="line-dot" style="background:#10b981;"></span>Jalur BGP (.10.0/30) & DHCP</div>
+  <div class="leg-item"><span class="line-dot" style="background:#3b82f6;"></span>Jalur OSPF (.20.0/30)</div>
+  <div class="leg-item"><span class="line-dot" style="background:#f59e0b;"></span>Jalur Static (.30.0/30 & Gig0/0)</div>
+  <div class="leg-item"><span class="line-dot" style="background:#64748b;"></span>Kabel Akses LAN</div>
+</div>
+
+<div id="panel-konfig">
+  <div id="panel-header">
+    <div>
+      <h3 id="judul-perangkat">Nama Perangkat</h3>
+      <div id="sub-peran">Peran & IP Address</div>
+    </div>
+    <button id="btn-close" onclick="tutupPanel()">✕ Tutup</button>
+  </div>
+  <div id="fungsi-box">Penjelasan fungsi perangkat.</div>
+  <div class="cli-toolbar">
+    <span>Konfigurasi Cisco CLI / Detail IP:</span>
+    <button id="btn-copy" onclick="salinCLI()">📋 Salin Kode</button>
+  </div>
+  <pre id="isi-konfig"></pre>
+</div>
+
+<canvas id="c"></canvas>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1120);
+scene.fog = new THREE.FogExp2(0x0b1120, 0.015);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 14, 24);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 1.5, 1);
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.3));
+const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
+dirLight.position.set(12, 22, 15);
+scene.add(dirLight);
+
+const grid = new THREE.GridHelper(44, 44, 0x1e293b, 0x111827);
+scene.add(grid);
+
+const dataPerangkat = {
+  "Router0": {
+    peran: "Edge Router | eBGP AS 100 + DHCP Server (Pool lan1)",
+    fungsi: "Menjadi gateway Server (192.168.10.1/24) dan LAN PC12-PC14 (192.168.20.1/24), mendistribusikan IP otomatis lewat DHCP Pool 'lan1' dengan DNS 192.168.10.3, serta melakukan peering eBGP AS 100 ke Router1.",
+    cli: `Router> enable
+Router# configure terminal
+Router(config)# hostname Router0
+!
+interface Gig0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+!
+interface Gig0/2
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+!
+interface Gig0/1
+ ip address 10.10.10.1 255.255.255.252
+ no shutdown
+!
+ip dhcp excluded-address 192.168.20.1
+ip dhcp pool lan1
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 192.168.10.3
+!
+router bgp 100
+ neighbor 10.10.10.2 remote-as 200
+ network 192.168.10.0 mask 255.255.255.0
+ network 192.168.20.0 mask 255.255.255.0
+ network 10.10.10.0 mask 255.255.255.252
+end
+Router0# write memory`
+  },
+  "Router1": {
+    peran: "ASBR Router | eBGP AS 200 + OSPF Area 0 + DHCP (Pool lan2)",
+    fungsi: "Router penghubung domain BGP dan OSPF dengan redistribusi dua arah, sekaligus melayani DHCP Pool 'lan2' (192.168.30.0/24) untuk PC1-PC3 pada Switch Tengah.",
+    cli: `Router> enable
+Router# configure terminal
+Router(config)# hostname Router1
+!
+interface Gig0/1
+ ip address 10.10.10.2 255.255.255.252
+ no shutdown
+!
+interface Gig0/0
+ ip address 192.168.30.1 255.255.255.0
+ no shutdown
+!
+interface Gig0/2
+ ip address 20.20.20.1 255.255.255.252
+ no shutdown
+!
+ip dhcp excluded-address 192.168.30.1
+ip dhcp pool lan2
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ dns-server 192.168.10.3
+!
+router bgp 200
+ neighbor 10.10.10.1 remote-as 100
+ network 192.168.30.0 mask 255.255.255.0
+ redistribute connected
+ redistribute ospf 1 match internal external 1 external 2
+!
+router ospf 1
+ network 20.20.20.0 0.0.0.3 area 0
+ network 192.168.30.0 0.0.0.255 area 0
+ redistribute bgp 200 subnets
+end
+Router1# write memory`
+  },
+  "Router2": {
+    peran: "Transit Backbone Router | OSPF Area 0 + Static Routing",
+    fungsi: "Berperan murni sebagai router transit antar-backbone (tanpa PC & tanpa DHCP), meneruskan rute statis segmen .40.0/24 dan .50.0/24 dari Router3 ke dalam domain OSPF.",
+    cli: `Router> enable
+Router# configure terminal
+Router(config)# hostname Router2
+!
+interface Gig0/2
+ ip address 20.20.20.2 255.255.255.252
+ no shutdown
+!
+interface Gig0/1
+ ip address 30.30.30.1 255.255.255.252
+ no shutdown
+!
+ip route 192.168.40.0 255.255.255.0 30.30.30.2
+ip route 192.168.50.0 255.255.255.0 30.30.30.2
+!
+router ospf 1
+ network 20.20.20.0 0.0.0.3 area 0
+ network 30.30.30.0 0.0.0.3 area 0
+ redistribute static subnets
+end
+Router2# write memory`
+  },
+  "Router3": {
+    peran: "Stub Router | Static Routing (Non-DHCP / Dikecualikan)",
+    fungsi: "Melayani jaringan PC6-PC8 (.40.0/24 via Gig0/1) dan PC9-PC11 (.50.0/24 via Gig0/0) memakai IP Statis. Menggunakan Default Static Route menuju Router2.",
+    cli: `Router> enable
+Router# configure terminal
+Router(config)# hostname Router3
+!
+interface Gig0/2
+ ip address 30.30.30.2 255.255.255.252
+ no shutdown
+!
+interface Gig0/1
+ ip address 192.168.40.1 255.255.255.0
+ no shutdown
+!
+interface Gig0/0
+ ip address 192.168.50.1 255.255.255.0
+ no shutdown
+!
+ip route 0.0.0.0 0.0.0.0 30.30.30.1
+!
+Router3# copy running-config startup-config
+Router3# show ip route`
+  },
+  "Web Server": {
+    peran: "Server HTTP/HTTPS | 192.168.10.2/24 (IP Statis)",
+    fungsi: "Menyimpan halaman web (index.html) pada port 80/443 agar dapat diakses seluruh PC lewat IP http://192.168.10.2 maupun domain www.kelompoktelu.com.",
+    cli: `Device Name : Web Server
+Interface   : FastEthernet0
+IP Address  : 192.168.10.2
+Subnet Mask : 255.255.255.0
+Gateway     : 192.168.10.1 (Router0 Gig0/0)
+DNS Server  : 192.168.10.3
+Services    : HTTP [ON], HTTPS [ON]`
+  },
+  "DNS Server": {
+    peran: "Server Resolusi Domain | 192.168.10.3/24 (IP Statis)",
+    fungsi: "Menerjemahkan domain www.kelompoktelu.com menjadi IP Web Server 192.168.10.2 bagi seluruh klien DHCP maupun statis.",
+    cli: `Device Name : DNS Server
+Interface   : FastEthernet0
+IP Address  : 192.168.10.3
+Subnet Mask : 255.255.255.0
+Gateway     : 192.168.10.1 (Router0 Gig0/0)
+DNS Service : ON
+A Record    : www.kelompoktelu.com -> 192.168.10.2`
+  }
+};
+
+function isiDataOtomatis(nama) {
+  if (dataPerangkat[nama]) return dataPerangkat[nama];
+  if (nama.startsWith("Switch")) {
+    const mapSw = {
+      "Switch0": "Segmen Server 192.168.10.0/24 (Terhubung ke Router0 Gig0/0, Web Server, DNS Server)",
+      "Switch4": "Segmen DHCP lan1 192.168.20.0/24 (Terhubung ke Router0 Gig0/2, PC12 - PC14)",
+      "Switch Tengah": "Segmen DHCP lan2 192.168.30.0/24 (Terhubung ke Router1 Gig0/0, PC1 - PC3)",
+      "Switch2": "Segmen Static 192.168.40.0/24 (Terhubung ke Router3 Gig0/1, PC6 - PC8)",
+      "Switch3": "Segmen Static 192.168.50.0/24 (Terhubung ke Router3 Gig0/0, PC9 - PC11)"
+    };
+    return {
+      peran: "Layer 2 Access Switch | Auto-Negotiation VLAN 1",
+      fungsi: mapSw[nama] || "Menghubungkan perangkat end-device ke gateway router.",
+      cli: `Switch> enable
+Switch# show vlan brief
+! ${mapSw[nama]}
+! Semua port aktif (status up/up) mode access VLAN 1.`
+    };
+  }
+  const num = parseInt(nama.replace("PC", ""), 10);
+  if (num >= 12 && num <= 14) {
+    return {
+      peran: `Client DHCP (Pool lan1) | 192.168.20.${num - 10}/24`,
+      fungsi: "Mendapatkan konfigurasi IP, Gateway (192.168.20.1), dan DNS (192.168.10.3) secara otomatis dari Router0.",
+      cli: `IP Configuration : DHCP (Successful)
+IPv4 Address     : 192.168.20.${num - 10}
+Subnet Mask      : 255.255.255.0
+Default Gateway  : 192.168.20.1
+DNS Server       : 192.168.10.3
+Test Browser     : http://www.kelompoktelu.com`
+    };
+  }
+  if (num >= 1 && num <= 3) {
+    return {
+      peran: `Client DHCP (Pool lan2) | 192.168.30.${num + 1}/24`,
+      fungsi: "Mendapatkan konfigurasi IP, Gateway (192.168.30.1), dan DNS (192.168.10.3) secara otomatis dari Router1.",
+      cli: `IP Configuration : DHCP (Successful)
+IPv4 Address     : 192.168.30.${num + 1}
+Subnet Mask      : 255.255.255.0
+Default Gateway  : 192.168.30.1
+DNS Server       : 192.168.10.3
+Test Browser     : http://www.kelompoktelu.com`
+    };
+  }
+  if (num >= 6 && num <= 8) {
+    return {
+      peran: `Client IP Statis (Non-DHCP) | 192.168.40.${num - 4}/24`,
+      fungsi: "Konfigurasi IP Statis karena Router3 dikecualikan dari layanan DHCP Server.",
+      cli: `IP Configuration : Static
+IPv4 Address     : 192.168.40.${num - 4}
+Subnet Mask      : 255.255.255.0
+Default Gateway  : 192.168.40.1
+DNS Server       : 192.168.10.3`
+    };
+  }
+  return {
+    peran: `Client IP Statis (Non-DHCP) | 192.168.50.${num - 7}/24`,
+    fungsi: "Konfigurasi IP Statis terhubung melalui Switch3 ke antarmuka Gig0/0 Router3.",
+    cli: `IP Configuration : Static
+IPv4 Address     : 192.168.50.${num - 7}
+Subnet Mask      : 255.255.255.0
+Default Gateway  : 192.168.50.1
+DNS Server       : 192.168.10.3`
+  };
+}
+
+const clickableMeshes = [];
+
+function buatLabel(teks, yOffset = 1.4, warnaBg = 'rgba(15,23,42,0.85)') {
+  const cLabel = document.createElement('canvas');
+  cLabel.width = 320; cLabel.height = 72;
+  const ctx = cLabel.getContext('2d');
+  ctx.fillStyle = warnaBg;
+  ctx.beginPath();
+  ctx.roundRect(10, 10, 300, 52, 14);
+  ctx.fill();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(teks, 160, 36);
+
+  const tex = new THREE.CanvasTexture(cLabel);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sprite.scale.set(2.4, 0.54, 1);
+  sprite.position.y = yOffset;
+  return sprite;
+}
+
+function daftarkanKlik(group, nama) {
+  group.traverse(obj => {
+    if (obj.isMesh) {
+      obj.userData.namaPerangkat = nama;
+      clickableMeshes.push(obj);
+    }
+  });
+}
+
+function buatRouter(nama, x, z, isBgp = false) {
+  const g = new THREE.Group();
+  const warna = isBgp ? 0x065f46 : 0x1e3a8a;
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.95, 0.95, 0.55, 32),
+    new THREE.MeshStandardMaterial({ color: warna, roughness: 0.35, metalness: 0.4 })
+  );
+  body.position.y = 0.28;
+  g.add(body);
+
+  const topRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.15, 0.75, 24),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+  );
+  topRing.rotation.x = -Math.PI / 2;
+  topRing.position.y = 0.56;
+  g.add(topRing);
+
+  g.add(buatLabel(nama, 1.35, isBgp ? 'rgba(6,78,59,0.9)' : 'rgba(30,58,138,0.9)'));
+  g.position.set(x, 0, z);
+  scene.add(g);
+  daftarkanKlik(g, nama);
+  return new THREE.Vector3(x, 0.3, z);
+}
+
+function buatSwitch(nama, x, z) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 0.35, 1.0),
+    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4, metalness: 0.3 })
+  );
+  body.position.y = 0.18;
+  g.add(body);
+
+  for (let i = -3; i <= 3; i++) {
+    const port = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.1, 0.05),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e })
+    );
+    port.position.set(i * 0.22, 0.2, 0.51);
+    g.add(port);
+  }
+
+  g.add(buatLabel(nama, 1.05));
+  g.position.set(x, 0, z);
+  scene.add(g);
+  daftarkanKlik(g, nama);
+  return new THREE.Vector3(x, 0.2, z);
+}
+
+function buatServer(nama, x, z) {
+  const g = new THREE.Group();
+  const tower = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 1.8, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.6 })
+  );
+  tower.position.y = 0.9;
+  g.add(tower);
+
+  const led = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0x10b981 })
+  );
+  led.position.set(0.28, 0.35, 0.61);
+  g.add(led);
+
+  g.add(buatLabel(nama, 2.35, 'rgba(30,41,59,0.95)'));
+  g.position.set(x, 0, z);
+  scene.add(g);
+  daftarkanKlik(g, nama);
+  return new THREE.Vector3(x, 0.5, z);
+}
+
+function buatPC(nama, x, z, isDhcp = false) {
+  const g = new THREE.Group();
+  const stand = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.15, 0.4),
+    new THREE.MeshStandardMaterial({ color: 0x475569 })
+  );
+  stand.position.y = 0.08;
+  g.add(stand);
+
+  const monitor = new THREE.Mesh(
+    new THREE.BoxGeometry(1.05, 0.72, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0x334155 })
+  );
+  monitor.position.y = 0.55;
+  g.add(monitor);
+
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.9, 0.58),
+    new THREE.MeshBasicMaterial({ color: isDhcp ? 0x6ee7b7 : 0x7dd3fc })
+  );
+  screen.position.set(0, 0.55, 0.065);
+  g.add(screen);
+
+  g.add(buatLabel(nama, 1.35));
+  g.position.set(x, 0, z);
+  scene.add(g);
+  daftarkanKlik(g, nama);
+  return new THREE.Vector3(x, 0.35, z);
+}
+
+function buatKabel(p1, p2, warna = 0x64748b, putus = false) {
+  const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+  let mat;
+  if (putus) {
+    mat = new THREE.LineDashedMaterial({ color: warna, dashSize: 0.35, gapSize: 0.25 });
+  } else {
+    mat = new THREE.LineBasicMaterial({ color: warna });
+  }
+  const line = new THREE.Line(geo, mat);
+  if (putus) line.computeLineDistances();
+  scene.add(line);
+}
+
+// 1. Posisi 4 Router Utama
+const posR0 = buatRouter("Router0", -10.5, -5.5, true);
+const posR1 = buatRouter("Router1", -3.5, -5.5, true);
+const posR2 = buatRouter("Router2", 3.5, -5.5, false);
+const posR3 = buatRouter("Router3", 10.5, -5.5, false);
+
+// Kabel Backbone Antar-Router
+buatKabel(posR0, posR1, 0x10b981, false); // BGP
+buatKabel(posR1, posR2, 0x3b82f6, false); // OSPF
+buatKabel(posR2, posR3, 0xf59e0b, false); // Static
+
+// 2. Posisi 5 Switch
+const posSw0 = buatSwitch("Switch0", -13.5, 0.5);
+const posSw4 = buatSwitch("Switch4", -8.0, 0.5);
+const posSwTengah = buatSwitch("Switch Tengah", -2.5, 0.5);
+const posSw2 = buatSwitch("Switch2", 6.5, 0.5);
+const posSw3 = buatSwitch("Switch3", 13.5, 0.5);
+
+// Kabel Router ke Switch
+buatKabel(posR0, posSw0, 0x94a3b8);
+buatKabel(posR0, posSw4, 0x10b981);
+buatKabel(posR1, posSwTengah, 0x10b981);
+buatKabel(posR3, posSw2, 0x94a3b8);
+buatKabel(posR3, posSw3, 0xf59e0b, true); // Kabel putus-putus Gig0/0 ke Switch3
+
+// 3. Server & 12 PC
+const posWeb = buatServer("Web Server", -15.0, 6.2);
+const posDns = buatServer("DNS Server", -12.2, 6.2);
+buatKabel(posSw0, posWeb);
+buatKabel(posSw0, posDns);
+
+const pc12 = buatPC("PC12", -9.8, 6.2, true);
+const pc13 = buatPC("PC13", -8.0, 6.2, true);
+const pc14 = buatPC("PC14", -6.2, 6.2, true);
+[pc12, pc13, pc14].forEach(p => buatKabel(posSw4, p, 0x10b981));
+
+const pc1 = buatPC("PC1", -4.3, 6.2, true);
+const pc2 = buatPC("PC2", -2.5, 6.2, true);
+const pc3 = buatPC("PC3", -0.7, 6.2, true);
+[pc1, pc2, pc3].forEach(p => buatKabel(posSwTengah, p, 0x10b981));
+
+const pc6 = buatPC("PC6", 4.7, 6.2, false);
+const pc7 = buatPC("PC7", 6.5, 6.2, false);
+const pc8 = buatPC("PC8", 8.3, 6.2, false);
+[pc6, pc7, pc8].forEach(p => buatKabel(posSw2, p));
+
+const pc9 = buatPC("PC9", 11.7, 6.2, false);
+const pc10 = buatPC("PC10", 13.5, 6.2, false);
+const pc11 = buatPC("PC11", 15.3, 6.2, false);
+[pc9, pc10, pc11].forEach(p => buatKabel(posSw3, p));
+
+// 4. Interaksi Raycaster Klik
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+window.addEventListener('click', (e) => {
+  if (e.target.closest('#panel-konfig') || e.target.closest('#header-info')) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(clickableMeshes);
+  if (hits.length > 0) {
+    const nama = hits[0].object.userData.namaPerangkat;
+    const info = isiDataOtomatis(nama);
+    document.getElementById('judul-perangkat').innerText = nama;
+    document.getElementById('sub-peran').innerText = info.peran;
+    document.getElementById('fungsi-box').innerText = info.fungsi;
+    document.getElementById('isi-konfig').innerText = info.cli;
+    document.getElementById('panel-konfig').style.display = 'flex';
+  }
+});
+
+window.tutupPanel = () => {
+  document.getElementById('panel-konfig').style.display = 'none';
+};
+
+window.salinCLI = () => {
+  const teks = document.getElementById('isi-konfig').innerText;
+  navigator.clipboard.writeText(teks);
+  const btn = document.getElementById('btn-copy');
+  btn.innerText = '✅ Tersalin!';
+  setTimeout(() => { btn.innerText = '📋 Salin Kode'; }, 1500);
+};
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
