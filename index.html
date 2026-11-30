@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Topologi Jaringan Cisco 3D - Kelompok 3</title>
+<meta name="description" content="Simulasi interaktif Topologi Jaringan Cisco 3D oleh Kelompok 3. Visualisasi jaringan komputer BGP, OSPF, Static Routing, DHCP, DNS & Web Server berbasis web.">
+<meta name="keywords" content="topologi jaringan, cisco 3d, simulasi jaringan, praktikum cisco, kelompok 3">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -13,7 +15,6 @@
     overflow: hidden;
   }
   #c { width: 100vw; height: 100vh; display: block; }
-
   #header-info {
     position: absolute; top: 18px; left: 18px; z-index: 10;
     background: rgba(15, 23, 42, 0.88);
@@ -32,7 +33,6 @@
   #header-info h1 { font-size: 18px; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
   .sub { font-size: 12.5px; color: #94a3b8; margin-bottom: 8px; }
   .hint { font-size: 11.5px; color: #cbd5e1; border-top: 1px solid #1e293b; padding-top: 8px; }
-
   #legenda {
     position: absolute; bottom: 18px; left: 18px; z-index: 10;
     background: rgba(15, 23, 42, 0.88);
@@ -42,7 +42,6 @@
   }
   .leg-item { display: flex; align-items: center; gap: 6px; }
   .line-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-
   #panel-konfig {
     position: absolute; top: 18px; right: 18px; z-index: 20;
     width: 440px; max-width: calc(100vw - 36px); max-height: calc(100vh - 36px);
@@ -84,21 +83,18 @@
 </style>
 </head>
 <body>
-
 <div id="header-info">
   <div class="tag">Konfigurasi Kelompok 3</div>
   <h1>3D Network Topology</h1>
   <div class="sub">BGP (AS 100/200) • OSPF Area 0 • Static Routing • DHCP • DNS & WEB</div>
   <div class="hint">🖱️ Klik perangkat untuk detail & CLI • Drag kiri putar 3D • Scroll zoom</div>
 </div>
-
 <div id="legenda">
   <div class="leg-item"><span class="line-dot" style="background:#10b981;"></span>Jalur BGP (.10.0/30) & DHCP</div>
   <div class="leg-item"><span class="line-dot" style="background:#3b82f6;"></span>Jalur OSPF (.20.0/30)</div>
   <div class="leg-item"><span class="line-dot" style="background:#f59e0b;"></span>Jalur Static (.30.0/30 & Gig0/0)</div>
   <div class="leg-item"><span class="line-dot" style="background:#64748b;"></span>Kabel Akses LAN</div>
 </div>
-
 <div id="panel-konfig">
   <div id="panel-header">
     <div>
@@ -114,9 +110,7 @@
   </div>
   <pre id="isi-konfig"></pre>
 </div>
-
 <canvas id="c"></canvas>
-
 <script type="importmap">
 {
   "imports": {
@@ -125,32 +119,25 @@
   }
 }
 </script>
-
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1120);
 scene.fog = new THREE.FogExp2(0x0b1120, 0.015);
-
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
 camera.position.set(0, 14, 24);
-
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.target.set(0, 1.5, 1);
-
 scene.add(new THREE.AmbientLight(0xffffff, 1.3));
 const dirLight = new THREE.DirectionalLight(0xffffff, 2.0);
 dirLight.position.set(12, 22, 15);
 scene.add(dirLight);
-
 const grid = new THREE.GridHelper(44, 44, 0x1e293b, 0x111827);
 scene.add(grid);
 
@@ -366,7 +353,6 @@ DNS Server       : 192.168.10.3`
 }
 
 const clickableMeshes = [];
-
 function buatLabel(teks, yOffset = 1.4, warnaBg = 'rgba(15,23,42,0.85)') {
   const cLabel = document.createElement('canvas');
   cLabel.width = 320; cLabel.height = 72;
@@ -383,12 +369,34 @@ function buatLabel(teks, yOffset = 1.4, warnaBg = 'rgba(15,23,42,0.85)') {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(teks, 160, 36);
-
   const tex = new THREE.CanvasTexture(cLabel);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
   sprite.scale.set(2.4, 0.54, 1);
   sprite.position.y = yOffset;
   return sprite;
+}
+
+function buatLabelPort(teks, posisi, warnaBorder = '#38bdf8') {
+  const cPort = document.createElement('canvas');
+  cPort.width = 280; cPort.height = 56;
+  const ctx = cPort.getContext('2d');
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 268, 44, 10);
+  ctx.fill();
+  ctx.strokeStyle = warnaBorder;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 21px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(teks, 140, 28);
+  const tex = new THREE.CanvasTexture(cPort);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sprite.scale.set(1.75, 0.35, 1);
+  sprite.position.copy(posisi);
+  scene.add(sprite);
 }
 
 function daftarkanKlik(group, nama) {
@@ -409,7 +417,6 @@ function buatRouter(nama, x, z, isBgp = false) {
   );
   body.position.y = 0.28;
   g.add(body);
-
   const topRing = new THREE.Mesh(
     new THREE.RingGeometry(0.15, 0.75, 24),
     new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
@@ -417,7 +424,6 @@ function buatRouter(nama, x, z, isBgp = false) {
   topRing.rotation.x = -Math.PI / 2;
   topRing.position.y = 0.56;
   g.add(topRing);
-
   g.add(buatLabel(nama, 1.35, isBgp ? 'rgba(6,78,59,0.9)' : 'rgba(30,58,138,0.9)'));
   g.position.set(x, 0, z);
   scene.add(g);
@@ -433,7 +439,6 @@ function buatSwitch(nama, x, z) {
   );
   body.position.y = 0.18;
   g.add(body);
-
   for (let i = -3; i <= 3; i++) {
     const port = new THREE.Mesh(
       new THREE.BoxGeometry(0.14, 0.1, 0.05),
@@ -442,7 +447,6 @@ function buatSwitch(nama, x, z) {
     port.position.set(i * 0.22, 0.2, 0.51);
     g.add(port);
   }
-
   g.add(buatLabel(nama, 1.05));
   g.position.set(x, 0, z);
   scene.add(g);
@@ -458,14 +462,12 @@ function buatServer(nama, x, z) {
   );
   tower.position.y = 0.9;
   g.add(tower);
-
   const led = new THREE.Mesh(
     new THREE.SphereGeometry(0.08, 12, 12),
     new THREE.MeshBasicMaterial({ color: 0x10b981 })
   );
   led.position.set(0.28, 0.35, 0.61);
   g.add(led);
-
   g.add(buatLabel(nama, 2.35, 'rgba(30,41,59,0.95)'));
   g.position.set(x, 0, z);
   scene.add(g);
@@ -481,21 +483,18 @@ function buatPC(nama, x, z, isDhcp = false) {
   );
   stand.position.y = 0.08;
   g.add(stand);
-
   const monitor = new THREE.Mesh(
     new THREE.BoxGeometry(1.05, 0.72, 0.12),
     new THREE.MeshStandardMaterial({ color: 0x334155 })
   );
   monitor.position.y = 0.55;
   g.add(monitor);
-
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(0.9, 0.58),
     new THREE.MeshBasicMaterial({ color: isDhcp ? 0x6ee7b7 : 0x7dd3fc })
   );
   screen.position.set(0, 0.55, 0.065);
   g.add(screen);
-
   g.add(buatLabel(nama, 1.35));
   g.position.set(x, 0, z);
   scene.add(g);
@@ -503,7 +502,7 @@ function buatPC(nama, x, z, isDhcp = false) {
   return new THREE.Vector3(x, 0.35, z);
 }
 
-function buatKabel(p1, p2, warna = 0x64748b, putus = false) {
+function buatKabel(p1, p2, warna = 0x64748b, putus = false, label1 = '', label2 = '') {
   const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
   let mat;
   if (putus) {
@@ -514,6 +513,18 @@ function buatKabel(p1, p2, warna = 0x64748b, putus = false) {
   const line = new THREE.Line(geo, mat);
   if (putus) line.computeLineDistances();
   scene.add(line);
+
+  const hexColor = '#' + warna.toString(16).padStart(6, '0');
+  if (label1) {
+    const pos1 = new THREE.Vector3().lerpVectors(p1, p2, 0.28);
+    pos1.y += 0.38;
+    buatLabelPort(label1, pos1, hexColor);
+  }
+  if (label2) {
+    const pos2 = new THREE.Vector3().lerpVectors(p1, p2, 0.72);
+    pos2.y += 0.38;
+    buatLabelPort(label2, pos2, hexColor);
+  }
 }
 
 // 1. Posisi 4 Router Utama
@@ -522,10 +533,10 @@ const posR1 = buatRouter("Router1", -3.5, -5.5, true);
 const posR2 = buatRouter("Router2", 3.5, -5.5, false);
 const posR3 = buatRouter("Router3", 10.5, -5.5, false);
 
-// Kabel Backbone Antar-Router
-buatKabel(posR0, posR1, 0x10b981, true); // Kabel putus-putus 
-buatKabel(posR1, posR2, 0x3b82f6, true); // Kabel putus-putus 
-buatKabel(posR2, posR3, 0xf59e0b, true); // Kabel putus-putus 
+// Kabel Backbone Antar-Router + Label Interface
+buatKabel(posR0, posR1, 0x10b981, true, "Gig0/1 (.10.1)", "Gig0/1 (.10.2)");
+buatKabel(posR1, posR2, 0x3b82f6, true, "Gig0/2 (.20.1)", "Gig0/2 (.20.2)");
+buatKabel(posR2, posR3, 0xf59e0b, true, "Gig0/1 (.30.1)", "Gig0/2 (.30.2)");
 
 // 2. Posisi 5 Switch
 const posSw0 = buatSwitch("Switch0", -13.5, 0.5);
@@ -534,12 +545,12 @@ const posSwTengah = buatSwitch("Switch Tengah", -2.5, 0.5);
 const posSw2 = buatSwitch("Switch2", 6.5, 0.5);
 const posSw3 = buatSwitch("Switch3", 13.5, 0.5);
 
-// Kabel Router ke Switch
-buatKabel(posR0, posSw0, 0x94a3b8);
-buatKabel(posR0, posSw4, 0x10b981);
-buatKabel(posR1, posSwTengah, 0x10b981);
-buatKabel(posR3, posSw2, 0xf59e0b);
-buatKabel(posR3, posSw3, 0xf59e0b);
+// Kabel Router ke Switch + Label Interface Gateway
+buatKabel(posR0, posSw0, 0x94a3b8, false, "Gig0/0 (.10.1/24)");
+buatKabel(posR0, posSw4, 0x10b981, false, "Gig0/2 (.20.1/24)");
+buatKabel(posR1, posSwTengah, 0x10b981, false, "Gig0/0 (.30.1/24)");
+buatKabel(posR3, posSw2, 0xf59e0b, false, "Gig0/1 (.40.1/24)");
+buatKabel(posR3, posSw3, 0xf59e0b, true, "Gig0/0 (.50.1/24)");
 
 // 3. Server & 12 PC
 const posWeb = buatServer("Web Server", -15.0, 6.2);
@@ -570,7 +581,6 @@ const pc11 = buatPC("PC11", 15.3, 6.2, false);
 // 4. Interaksi Raycaster Klik
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-
 window.addEventListener('click', (e) => {
   if (e.target.closest('#panel-konfig') || e.target.closest('#header-info')) return;
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -587,11 +597,9 @@ window.addEventListener('click', (e) => {
     document.getElementById('panel-konfig').style.display = 'flex';
   }
 });
-
 window.tutupPanel = () => {
   document.getElementById('panel-konfig').style.display = 'none';
 };
-
 window.salinCLI = () => {
   const teks = document.getElementById('isi-konfig').innerText;
   navigator.clipboard.writeText(teks);
@@ -599,14 +607,12 @@ window.salinCLI = () => {
   btn.innerText = '✅ Tersalin!';
   setTimeout(() => { btn.innerText = '📋 Salin Kode'; }, 1500);
 };
-
 function animate() {
   requestAnimationFrame(animate);
   controls.update();
   renderer.render(scene, camera);
 }
 animate();
-
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
