@@ -1,981 +1,980 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Network Simulator - SMK Al-Kautsar Purwokerto</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #060b19; color: #f8fafc; overflow: hidden; user-select: none; }
+    #canvas-container { position: relative; width: 100vw; height: 100vh; }
+    .btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; }
+    .btn:hover { background: #334155; border-color: #475569; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+    .btn-danger { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
+    .btn-danger:hover { background: #991b1b; }
+    #top-toolbar { position: absolute; top: 14px; left: 14px; width: min(390px, calc(100vw - 28px)); display: block; background: rgba(15, 23, 42, 0.90); backdrop-filter: blur(8px); border: 1px solid #1e293b; padding: 12px 14px; border-radius: 10px; z-index: 20; }
+    .brand-box { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-weight: 700; font-size: 16px; color: #f8fafc; }
+    .brand-sub { font-size: 10px; color: #38bdf8; letter-spacing: .04em; }
+    .tool-group { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+    .dev-label { position: absolute; transform: translate(-50%, -100%); background: rgba(15, 23, 42, 0.85); border: 1px solid #38bdf8; color: #f8fafc; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; pointer-events: none; white-space: nowrap; z-index: 10; }
+    #toast-msg { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0284c7; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+    #inspector-panel { position: absolute; top: 68px; right: 12px; width: 350px; max-height: calc(100vh - 84px); background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px); border: 1px solid #1e293b; border-radius: 12px; display: none; flex-direction: column; z-index: 30; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .insp-header { padding: 12px 14px; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; }
+    #insp-title { font-weight: 700; font-size: 15px; color: #38bdf8; }
+    #insp-sub { font-size: 11px; color: #94a3b8; }
+    #insp-tabs { display: flex; border-bottom: 1px solid #1e293b; background: #0b1120; }
+    .insp-tab { flex: 1; text-align: center; padding: 8px 4px; font-size: 11.5px; cursor: pointer; color: #94a3b8; border-bottom: 2px solid transparent; }
+    .insp-tab.active { color: #38bdf8; border-bottom-color: #38bdf8; font-weight: 600; background: #0f172a; }
+    #insp-body { padding: 12px; overflow-y: auto; flex: 1; font-size: 12.5px; }
+    .cli-box { background: #020617; color: #34d399; font-family: 'Consolas', monospace; font-size: 11.5px; padding: 8px; border-radius: 6px; height: 190px; overflow-y: auto; white-space: pre-wrap; border: 1px solid #1e293b; margin-bottom: 6px; user-select: text; }
+    .cli-input-row { display: flex; gap: 5px; }
+    .cli-input-row input, .field-input, .field-select, .field-textarea { width: 100%; background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 6px 8px; border-radius: 6px; font-size: 12px; outline: none; }
+    .field-group { margin-bottom: 8px; }
+    .field-group label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
+    .browser-bar { display: flex; gap: 5px; margin-bottom: 8px; }
+    .browser-viewport { background: #ffffff; color: #0f172a; border-radius: 6px; min-height: 210px; max-height: 280px; overflow-y: auto; padding: 10px; user-select: text; }
+    .port-badge { display: inline-block; background: #1e293b; padding: 2px 6px; border-radius: 4px; margin: 2px; font-size: 10.5px; }
 
-0001  <!DOCTYPE html>
-0002  <html lang="id">
-0003  <head>
-0004    <meta charset="UTF-8" />
-0005    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-0006    <title>3D Network Simulator - SMK Al-Kautsar Purwokerto</title>
-0007    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-0008    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-0009    <style>
-0010      * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-0011      body { background: #060b19; color: #f8fafc; overflow: hidden; user-select: none; }
-0012      #canvas-container { position: relative; width: 100vw; height: 100vh; }
-0013      .btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; }
-0014      .btn:hover { background: #334155; border-color: #475569; }
-0015      .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
-0016      .btn-danger { background: #7f1d1d; border-color: #ef4444; color: #fecaca; }
-0017      .btn-danger:hover { background: #991b1b; }
-0018      #top-toolbar { position: absolute; top: 14px; left: 14px; width: min(390px, calc(100vw - 28px)); display: block; background: rgba(15, 23, 42, 0.90); backdrop-filter: blur(8px); border: 1px solid #1e293b; padding: 12px 14px; border-radius: 10px; z-index: 20; }
-0019      .brand-box { display: flex; align-items: center; gap: 10px; }
-0020      .brand-title { font-weight: 700; font-size: 16px; color: #f8fafc; }
-0021      .brand-sub { font-size: 10px; color: #38bdf8; letter-spacing: .04em; }
-0022      .tool-group { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
-0023      .dev-label { position: absolute; transform: translate(-50%, -100%); background: rgba(15, 23, 42, 0.85); border: 1px solid #38bdf8; color: #f8fafc; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; pointer-events: none; white-space: nowrap; z-index: 10; }
-0024      #toast-msg { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0284c7; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
-0025      #inspector-panel { position: absolute; top: 68px; right: 12px; width: 350px; max-height: calc(100vh - 84px); background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px); border: 1px solid #1e293b; border-radius: 12px; display: none; flex-direction: column; z-index: 30; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-0026      .insp-header { padding: 12px 14px; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; }
-0027      #insp-title { font-weight: 700; font-size: 15px; color: #38bdf8; }
-0028      #insp-sub { font-size: 11px; color: #94a3b8; }
-0029      #insp-tabs { display: flex; border-bottom: 1px solid #1e293b; background: #0b1120; }
-0030      .insp-tab { flex: 1; text-align: center; padding: 8px 4px; font-size: 11.5px; cursor: pointer; color: #94a3b8; border-bottom: 2px solid transparent; }
-0031      .insp-tab.active { color: #38bdf8; border-bottom-color: #38bdf8; font-weight: 600; background: #0f172a; }
-0032      #insp-body { padding: 12px; overflow-y: auto; flex: 1; font-size: 12.5px; }
-0033      .cli-box { background: #020617; color: #34d399; font-family: 'Consolas', monospace; font-size: 11.5px; padding: 8px; border-radius: 6px; height: 190px; overflow-y: auto; white-space: pre-wrap; border: 1px solid #1e293b; margin-bottom: 6px; user-select: text; }
-0034      .cli-input-row { display: flex; gap: 5px; }
-0035      .cli-input-row input, .field-input, .field-select, .field-textarea { width: 100%; background: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 6px 8px; border-radius: 6px; font-size: 12px; outline: none; }
-0036      .field-group { margin-bottom: 8px; }
-0037      .field-group label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
-0038      .browser-bar { display: flex; gap: 5px; margin-bottom: 8px; }
-0039      .browser-viewport { background: #ffffff; color: #0f172a; border-radius: 6px; min-height: 210px; max-height: 280px; overflow-y: auto; padding: 10px; user-select: text; }
-0040      .port-badge { display: inline-block; background: #1e293b; padding: 2px 6px; border-radius: 4px; margin: 2px; font-size: 10.5px; }
-0041   
-0042      /* ===== VISUAL POLISH / HIGH-DPI ===== */
-0043      html, body, #canvas-container { width:100%; height:100%; }
-0044      body { background: radial-gradient(ellipse at 50% 38%, #101f3c 0%, #070e1d 48%, #040813 100%); }
-0045      #top-toolbar {
-0046        top:18px; left:18px; width:min(470px, calc(100vw - 36px));
-0047        padding:15px 17px 14px; border-radius:16px;
-0048        background:linear-gradient(145deg, rgba(15,28,52,.96), rgba(7,15,31,.94));
-0049        border:1px solid rgba(77,163,220,.42);
-0050        box-shadow:0 16px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06);
-0051        backdrop-filter:blur(16px);
-0052      }
-0053      .brand-box { gap:13px; min-height:66px; }
-0054      .school-logo {
-0055        display:block; width:68px; height:68px; flex:0 0 68px;
-0056        object-fit:contain; border-radius:13px; padding:3px;
-0057        background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(226,244,255,.92));
-0058        border:1px solid rgba(52,211,153,.72);
-0059        box-shadow:0 0 22px rgba(52,211,153,.20), 0 5px 16px rgba(0,0,0,.3);
-0060      }
-0061      .brand-copy { min-width:0; }
-0062      .brand-kicker { color:#67d7ff; font-size:9px; font-weight:800; letter-spacing:.105em; line-height:1.5; margin-bottom:3px; }
-0063      .brand-title { font-size:20px; line-height:1.15; letter-spacing:-.025em; font-weight:800; }
-0064      .brand-sub { margin-top:5px; color:#a9c4df; font-size:10px; font-weight:600; letter-spacing:.025em; }
-0065      .tool-group { gap:7px; margin-top:13px; }
-0066      .btn { border-radius:8px; padding:7px 10px; font-size:11px; border-color:rgba(100,150,190,.32); box-shadow:0 2px 7px rgba(0,0,0,.16); }
-0067      .btn:hover { transform:translateY(-1px); box-shadow:0 5px 14px rgba(0,0,0,.24); }
-0068      #inspector-panel {
-0069        top:18px; right:18px; width:min(390px, calc(100vw - 36px));
-0070        max-height:calc(100vh - 36px); border-radius:16px;
-0071        border-color:rgba(77,163,220,.42);
-0072        background:linear-gradient(155deg,rgba(15,28,52,.97),rgba(7,15,31,.97));
-0073        box-shadow:0 18px 48px rgba(0,0,0,.48);
-0074        backdrop-filter:blur(16px);
-0075      }
-0076      .insp-header { padding:16px 17px; }
-0077      #insp-title { font-size:16px; }
-0078      #insp-body { scrollbar-width:thin; scrollbar-color:#315879 transparent; }
-0079      .dev-label {
-0080        padding:4px 9px; font-size:11px; font-weight:750;
-0081        border:1px solid rgba(91,205,255,.75);
-0082        background:rgba(8,20,39,.94);
-0083        box-shadow:0 3px 12px rgba(0,0,0,.42);
-0084        text-shadow:0 1px 2px #000;
-0085      }
-0086      #toast-msg { border:1px solid rgba(125,211,252,.35); box-shadow:0 10px 30px rgba(0,0,0,.4); }
-0087      canvas { display:block; outline:none; }
-0088      @media (max-width:700px) {
-0089        #top-toolbar { top:9px; left:9px; width:calc(100vw - 18px); padding:10px; }
-0090        .school-logo { width:52px; height:52px; flex-basis:52px; }
-0091        .brand-title { font-size:16px; }
-0092        .brand-kicker { font-size:8px; }
-0093        .brand-sub { font-size:9px; }
-0094        .tool-group { max-height:86px; overflow:auto; }
-0095        #inspector-panel { top:auto; bottom:9px; left:9px; right:9px; width:auto; max-height:48vh; }
-0096      }
-0097  \n  </style>
-0098  </head>
-0099  <body>
-0100  <div id="canvas-container">
-0101    <div id="top-toolbar">
-0102      <div class="brand-box">
-0103        <img class="school-logo" src="data:image/webp;base64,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" alt="Logo SMK Al-Kautsar Purwokerto">
-0104        <div class="brand-copy">
-0105          <div class="brand-kicker">SMK AL-KAUTSAR PURWOKERTO • KELOMPOK 3</div>
-0106          <div class="brand-title">3D Network Topology</div>
-0107          <div class="brand-sub">BGP • OSPF • Static Routing • DHCP • DNS &amp; WEB</div>
-0108        </div>
-0109      </div>
-0110      <div class="tool-group">
-0111        <button class="btn active" id="tool-select" onclick="setToolMode('select')">🖱️ Pilih</button>
-0112        <button class="btn" onclick="addDevice('router', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">➕ Router</button>
-0113        <button class="btn" onclick="addDevice('switch', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">➕ Switch</button>
-0114        <button class="btn" onclick="addDevice('pc', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">➕ PC</button>
-0115        <button class="btn" onclick="addDevice('server', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">➕ Server</button>
-0116        <button class="btn" id="tool-cable" onclick="setToolMode('cable')">🔌 Kabel</button>
-0117        <button class="btn" onclick="loadPresetTopology()">🔄 Muat Ulang Preset</button>
-0118        <button class="btn btn-danger" onclick="clearTopology()">🗑️ Kosongkan</button>
-0119      </div>
-0120    </div>
-0121   
-0122    <div id="inspector-panel">
-0123      <div class="insp-header">
-0124        <div>
-0125          <div id="insp-title">Device</div>
-0126          <div id="insp-sub">Role</div>
-0127        </div>
-0128        <button class="btn btn-danger" style="padding:3px 8px;" onclick="closeInspector()">✕</button>
-0129      </div>
-0130      <div id="insp-tabs"></div>
-0131      <div id="insp-body"></div>
-0132    </div>
-0133   
-0134    <div id="toast-msg">Notifikasi</div>
-0135   
-0136    <script>
-0137      // ================= INISIALISASI THREE.JS =================
-0138      const container = document.getElementById('canvas-container');
-0139      const scene = new THREE.Scene();
-0140      scene.background = new THREE.Color(0x060b19);
-0141      scene.fog = new THREE.FogExp2(0x060b19, 0.018);
-0142   
-0143      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
-0144      camera.position.set(0, 17, 24);
-0145   
-0146      const renderer = new THREE.WebGLRenderer({ antialias: true });
-0147      renderer.setSize(window.innerWidth, window.innerHeight);
-0148      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
-0149      renderer.outputEncoding = THREE.sRGBEncoding;
-0150      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-0151      renderer.toneMappingExposure = 1.12;
-0152      renderer.shadowMap.enabled = true;
-0153      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-0154      container.appendChild(renderer.domElement);
-0155   
-0156      const controls = new THREE.OrbitControls(camera, renderer.domElement);
-0157      controls.enableDamping = true;
-0158      controls.maxPolarAngle = Math.PI / 2 - 0.05;
-0159   
-0160      const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.9);
-0161      scene.add(ambientLight);
-0162   
-0163      const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-0164      dirLight.position.set(12, 22, 14);
-0165      dirLight.castShadow = true;
-0166      scene.add(dirLight);
-0167   
-0168      const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
-0169      scene.add(gridHelper);
-0170   
-0171      const floorPlane = new THREE.Mesh(
-0172        new THREE.PlaneGeometry(40, 40),
-0173        new THREE.MeshStandardMaterial({ color: 0x070d1f, roughness: 0.85 })
-0174      );
-0175      floorPlane.rotation.x = -Math.PI / 2;
-0176      floorPlane.position.y = -0.02;
-0177      floorPlane.receiveShadow = true;
-0178      scene.add(floorPlane);
-0179   
-0180      // ================= HOLOGRAM LOGO RESMI SEKOLAH =================
-0181      // Memakai gambar logo yang sudah tertanam pada elemen .school-logo di header,
-0182      // jadi tidak memerlukan file gambar terpisah saat diunggah ke GitHub Pages.
-0183      function createHologramMonument() {
-0184        const group = new THREE.Group();
-0185        group.position.set(0, 0, -11);
-0186   
-0187        // Alas metalik dengan cincin cahaya.
-0188        const base = new THREE.Mesh(
-0189          new THREE.CylinderGeometry(2.15, 2.45, 0.34, 64),
-0190          new THREE.MeshStandardMaterial({ color: 0x101d32, metalness: 0.82, roughness: 0.24 })
-0191        );
-0192        base.position.y = 0.17;
-0193        base.castShadow = true;
-0194        group.add(base);
-0195   
-0196        const baseRing = new THREE.Mesh(
-0197          new THREE.TorusGeometry(2.12, 0.055, 16, 96),
-0198          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 })
-0199        );
-0200        baseRing.rotation.x = Math.PI / 2;
-0201        baseRing.position.y = 0.37;
-0202        group.add(baseRing);
-0203   
-0204        // Panel belakang hologram.
-0205        const panel = new THREE.Mesh(
-0206          new THREE.PlaneGeometry(4.25, 4.25),
-0207          new THREE.MeshBasicMaterial({ color: 0x07172a, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
-0208        );
-0209        panel.position.set(0, 2.55, -0.08);
-0210        group.add(panel);
-0211   
-0212        // Bingkai neon berlapis agar logo tampak seperti hologram.
-0213        const frame = new THREE.Mesh(
-0214          new THREE.PlaneGeometry(3.72, 3.72),
-0215          new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
-0216        );
-0217        frame.position.set(0, 2.55, 0.015);
-0218        group.add(frame);
-0219   
-0220        const logoImg = document.querySelector('.school-logo');
-0221        const logoTexture = new THREE.TextureLoader().load(logoImg.src, (texture) => {
-0222          texture.encoding = THREE.sRGBEncoding;
-0223          texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-0224        });
-0225   
-0226        const logoMaterial = new THREE.MeshBasicMaterial({
-0227          map: logoTexture,
-0228          transparent: false,
-0229          side: THREE.DoubleSide,
-0230          toneMapped: false
-0231        });
-0232        const logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.45, 3.45), logoMaterial);
-0233        logoMesh.position.set(0, 2.55, 0.06);
-0234        group.add(logoMesh);
-0235   
-0236        // Bingkai sudut neon di sekeliling logo.
-0237        const border = new THREE.LineSegments(
-0238          new THREE.EdgesGeometry(new THREE.PlaneGeometry(3.78, 3.78)),
-0239          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 })
-0240        );
-0241        border.position.set(0, 2.55, 0.09);
-0242        group.add(border);
-0243   
-0244        // Nama sekolah pada plakat kecil di bawah logo.
-0245        const titleCanvas = document.createElement('canvas');
-0246        titleCanvas.width = 1200;
-0247        titleCanvas.height = 180;
-0248        const ctx = titleCanvas.getContext('2d');
-0249        ctx.fillStyle = 'rgba(5, 75, 61, 0.96)';
-0250        ctx.beginPath();
-0251        ctx.roundRect(12, 12, 1176, 156, 30);
-0252        ctx.fill();
-0253        ctx.strokeStyle = '#facc15';
-0254        ctx.lineWidth = 7;
-0255        ctx.stroke();
-0256        ctx.fillStyle = '#ffffff';
-0257        ctx.font = 'bold 52px Segoe UI, sans-serif';
-0258        ctx.textAlign = 'center';
-0259        ctx.textBaseline = 'middle';
-0260        ctx.fillText('SMK AL-KAUTSAR PURWOKERTO', 600, 67);
-0261        ctx.fillStyle = '#a7f3d0';
-0262        ctx.font = 'bold 34px Segoe UI, sans-serif';
-0263        ctx.fillText('KELOMPOK 3  •  3D NETWORK TOPOLOGY', 600, 124);
-0264        const titleTexture = new THREE.CanvasTexture(titleCanvas);
-0265        titleTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-0266        const titlePlate = new THREE.Mesh(
-0267          new THREE.PlaneGeometry(5.25, 0.79),
-0268          new THREE.MeshBasicMaterial({ map: titleTexture, transparent: true, side: THREE.DoubleSide, toneMapped: false })
-0269        );
-0270        titlePlate.position.set(0, 0.93, 0.12);
-0271        group.add(titlePlate);
-0272   
-0273        // Cincin orbit vertikal di sekeliling logo.
-0274        const orbitRing = new THREE.Mesh(
-0275          new THREE.TorusGeometry(2.18, 0.025, 12, 100),
-0276          new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.78 })
-0277        );
-0278        orbitRing.position.set(0, 2.55, 0.16);
-0279        group.add(orbitRing);
-0280        group.userData.orbitRing = orbitRing;
-0281        group.userData.baseRing = baseRing;
-0282   
-0283        scene.add(group);
-0284        return group;
-0285      }
-0286      const holoMonument = createHologramMonument();
-0287   
-0288      // ================= STATE GLOBAL & HELPER =================
-0289      const state = {
-0290        devices: {},
-0291        links: [],
-0292        packets: [],
-0293        counters: { router: 0, switch: 0, pc: 0, server: 0 },
-0294        selectedId: null,
-0295        toolMode: 'select',
-0296        pendingCable: null
-0297      };
-0298   
-0299      function escapeHtml(str) {
-0300        return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-0301      }
-0302   
-0303      let toastTimer = null;
-0304      function showToast(msg) {
-0305        const el = document.getElementById('toast-msg');
-0306        el.textContent = msg;
-0307        el.style.opacity = '1';
-0308        clearTimeout(toastTimer);
-0309        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
-0310      }
-0311   
-0312      function ipToInt(ip) {
-0313        const p = (ip || '').split('.').map(Number);
-0314        if (p.length !== 4 || p.some(n => isNaN(n) || n < 0 || n > 255)) return null;
-0315        return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
-0316      }
-0317   
-0318      // ================= PEMBUATAN MODEL 3D PERANGKAT =================
-0319      function buildDeviceMesh(type) {
-0320        const group = new THREE.Group();
-0321        if (type === 'router') {
-0322          const body = new THREE.Mesh(
-0323            new THREE.CylinderGeometry(0.95, 0.95, 0.45, 24),
-0324            new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.4, roughness: 0.4 })
-0325          );
-0326          body.position.y = 0.25;
-0327          body.castShadow = true;
-0328          group.add(body);
-0329          const topRing = new THREE.Mesh(
-0330            new THREE.TorusGeometry(0.65, 0.04, 8, 24),
-0331            new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
-0332          );
-0333          topRing.rotation.x = Math.PI / 2;
-0334          topRing.position.y = 0.49;
-0335          group.add(topRing);
-0336        } else if (type === 'switch') {
-0337          const body = new THREE.Mesh(
-0338            new THREE.BoxGeometry(1.9, 0.35, 1.1),
-0339            new THREE.MeshStandardMaterial({ color: 0x0d9488, metalness: 0.4, roughness: 0.4 })
-0340          );
-0341          body.position.y = 0.2;
-0342          body.castShadow = true;
-0343          group.add(body);
-0344        } else if (type === 'pc') {
-0345          const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-0346          base.position.y = 0.05;
-0347          const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.12), new THREE.MeshStandardMaterial({ color: 0x475569 }));
-0348          stand.position.y = 0.28;
-0349          const screen = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.1), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-0350          screen.position.y = 0.8;
-0351          const display = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.72), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-0352          display.position.set(0, 0.8, 0.055);
-0353          group.add(base, stand, screen, display);
-0354        } else if (type === 'server') {
-0355          const rack = new THREE.Mesh(
-0356            new THREE.BoxGeometry(1.1, 1.9, 1.1),
-0357            new THREE.MeshStandardMaterial({ color: 0x4f46e5, metalness: 0.5, roughness: 0.3 })
-0358          );
-0359          rack.position.y = 0.95;
-0360          rack.castShadow = true;
-0361          const led = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
-0362          led.position.set(0, 1.5, 0.54);
-0363          group.add(rack, led);
-0364        }
-0365        return group;
-0366      }
-0367   
-0368      function addDevice(type, x = 0, z = 0) {
-0369        state.counters[type]++;
-0370        const id = `${type}_${Date.now()}_${state.counters[type]}`;
-0371        const prefix = { router: 'Router', switch: 'Switch', pc: 'PC', server: 'Server' }[type];
-0372        const name = `${prefix}${state.counters[type]}`;
-0373   
-0374        const mesh = buildDeviceMesh(type);
-0375        mesh.position.set(x, 0, z);
-0376        mesh.userData.deviceId = id;
-0377        scene.add(mesh);
-0378   
-0379        const labelEl = document.createElement('div');
-0380        labelEl.className = 'dev-label';
-0381        labelEl.textContent = name;
-0382        container.appendChild(labelEl);
-0383   
-0384        const ports = {};
-0385        if (type === 'router') ['Gig0/0', 'Gig0/1', 'Gig0/2'].forEach(p => ports[p] = null);
-0386        else if (type === 'switch') ['Fa0/1', 'Fa0/2', 'Fa0/3', 'Fa0/4', 'Fa0/5', 'Fa0/6', 'Fa0/7', 'Fa0/8'].forEach(p => ports[p] = null);
-0387        else ports['Eth0'] = null;
-0388   
-0389        const dev = {
-0390          id, type, name,
-0391          role: { router: 'Cisco 2911 Router', switch: 'Cisco 2960 Switch', pc: 'End Host Workstation', server: 'DNS / DHCP / HTTP Server' }[type],
-0392          mesh, labelEl, ports,
-0393          ipMode: 'static', ip: '', mask: '255.255.255.0', gateway: '', dns: '',
-0394          interfaces: type === 'router' ? {
-0395            'Gig0/0': { ip: '', mask: '255.255.255.0', up: true },
-0396            'Gig0/1': { ip: '', mask: '255.255.255.0', up: true },
-0397            'Gig0/2': { ip: '', mask: '255.255.255.0', up: false }
-0398          } : null,
-0399          nameServer: '',
-0400          dnsRecords: type === 'server' ? {} : null,
-0401          htmlContent: type === 'server' ? '<h2>Server Baru Aktif</h2><p>Edit konten HTML di tab DNS & Web.</p>' : '',
-0402          cliLog: `${name} IOS Bootstrap v15.1\nKetik 'help' untuk melihat perintah.\n\n`
-0403        };
-0404   
-0405        state.devices[id] = dev;
-0406        return dev;
-0407      }
-0408   
-0409      // ================= SISTEM KABEL & KONEKSI =================
-0410      function getFirstFreePort(dev) {
-0411        return Object.keys(dev.ports).find(p => !dev.ports[p]) || null;
-0412      }
-0413   
-0414      function connectDevices(idA, portA, idB, portB) {
-0415        const devA = state.devices[idA], devB = state.devices[idB];
-0416        if (!devA || !devB || idA === idB) return false;
-0417        if (devA.ports[portA] || devB.ports[portB]) return false;
-0418   
-0419        const linkId = `link_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-0420        const p1 = devA.mesh.position.clone().setY(0.25);
-0421        const p2 = devB.mesh.position.clone().setY(0.25);
-0422        const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
-0423        const mat = new THREE.LineBasicMaterial({ color: 0x34d399 });
-0424        const line = new THREE.Line(geo, mat);
-0425        scene.add(line);
-0426   
-0427        devA.ports[portA] = linkId;
-0428        devB.ports[portB] = linkId;
-0429        state.links.push({ id: linkId, a: idA, portA, b: idB, portB, line });
-0430        return true;
-0431      }
-0432   
-0433      function handleCableClick(devId) {
-0434        const dev = state.devices[devId];
-0435        if (!dev) return;
-0436        const freePort = getFirstFreePort(dev);
-0437        if (!freePort) { showToast(`${dev.name}: Semua port penuh!`); return; }
-0438   
-0439        if (!state.pendingCable) {
-0440          state.pendingCable = { devId, port: freePort };
-0441          showToast(`Pilih perangkat tujuan dari ${dev.name} (${freePort})...`);
-0442        } else {
-0443          if (state.pendingCable.devId === devId) {
-0444            state.pendingCable = null;
-0445            showToast('Pemasangan kabel dibatalkan.');
-0446            return;
-0447          }
-0448          const ok = connectDevices(state.pendingCable.devId, state.pendingCable.port, devId, freePort);
-0449          showToast(ok ? `Terhubung ke ${dev.name} (${freePort})` : 'Gagal menghubungkan kabel.');
-0450          state.pendingCable = null;
-0451          setToolMode('select');
-0452        }
-0453      }
-0454   
-0455      function removeLink(linkId) {
-0456        const idx = state.links.findIndex(l => l.id === linkId);
-0457        if (idx === -1) return;
-0458        const l = state.links[idx];
-0459        if (state.devices[l.a]) state.devices[l.a].ports[l.portA] = null;
-0460        if (state.devices[l.b]) state.devices[l.b].ports[l.portB] = null;
-0461        scene.remove(l.line);
-0462        state.links.splice(idx, 1);
-0463        renderInspector();
-0464        showToast('Kabel diputuskan.');
-0465      }
-0466   
-0467      function clearTopology() {
-0468        closeInspector();
-0469        state.links.forEach(l => scene.remove(l.line));
-0470        Object.values(state.devices).forEach(d => {
-0471          scene.remove(d.mesh);
-0472          if (d.labelEl) d.labelEl.remove();
-0473        });
-0474        state.devices = {};
-0475        state.links = [];
-0476        state.counters = { router: 0, switch: 0, pc: 0, server: 0 };
-0477        showToast('Area kerja dikosongkan. Silakan tambah perangkat manual!');
-0478      }
-0479   
-0480      // ================= ENGINE ROUTING, DNS, DHCP & ANIMASI PAKET =================
-0481      function getNeighbors(devId) {
-0482        const res = [];
-0483        state.links.forEach(l => {
-0484          if (l.a === devId) res.push({ id: l.b, myPort: l.portA, otherPort: l.portB });
-0485          else if (l.b === devId) res.push({ id: l.a, myPort: l.portB, otherPort: l.portA });
-0486        });
-0487        return res;
-0488      }
-0489   
-0490      function resolveDomain(sourceDev, query) {
-0491        const clean = query.replace(/^https?:\/\//i, '').replace(/^:\/\//, '').split('/')[0].trim().toLowerCase();
-0492        if (ipToInt(clean) !== null) return { ok: true, ip: clean };
-0493   
-0494        const dnsIp = sourceDev.type === 'router' ? sourceDev.nameServer : sourceDev.dns;
-0495        if (!dnsIp) return { ok: false, reason: 'DNS Server belum dikonfigurasi pada perangkat ini.' };
-0496   
-0497        const dnsServer = Object.values(state.devices).find(d => d.type === 'server' && d.ip === dnsIp);
-0498        if (!dnsServer) return { ok: false, reason: `DNS Server (${dnsIp}) tidak ditemukan di jaringan.` };
-0499   
-0500        const targetIp = dnsServer.dnsRecords ? dnsServer.dnsRecords[clean] : null;
-0501        if (!targetIp) return { ok: false, reason: `Domain '${clean}' belum terdaftar di DNS Server.` };
-0502        return { ok: true, ip: targetIp };
-0503      }
-0504   
-0505      function traceRoutePath(srcDev, targetIp) {
-0506        const visited = new Set();
-0507        const queue = [[srcDev.id]];
-0508        while (queue.length > 0) {
-0509          const path = queue.shift();
-0510          const currId = path[path.length - 1];
-0511          if (visited.has(currId)) continue;
-0512          visited.add(currId);
-0513   
-0514          const curr = state.devices[currId];
-0515          if (!curr) continue;
-0516   
-0517          const matchHost = (curr.type === 'pc' || curr.type === 'server') && curr.ip === targetIp;
-0518          const matchRouter = curr.type === 'router' && Object.values(curr.interfaces || {}).some(i => i.up && i.ip === targetIp);
-0519          if (matchHost || matchRouter) {
-0520            return { ok: true, path: path.map(id => state.devices[id].mesh.position.clone().setY(0.5)) };
-0521          }
-0522   
-0523          if (curr.type === 'switch' || curr.type === 'router' || currId === srcDev.id) {
-0524            getNeighbors(currId).forEach(n => {
-0525              if (curr.type === 'router' && curr.interfaces[n.myPort] && !curr.interfaces[n.myPort].up) return;
-0526              if (!visited.has(n.id)) queue.push([...path, n.id]);
-0527            });
-0528          }
-0529        }
-0530        return { ok: false, reason: `Tidak ada jalur fisik/logis ke ${targetIp}` };
-0531      }
-0532   
-0533      function requestDhcp(pcDev) {
-0534        const srv = Object.values(state.devices).find(d => d.type === 'server' && d.ip);
-0535        if (!srv) return { ok: false, reason: 'Tidak ada Server aktif di jaringan.' };
-0536        const tr = traceRoutePath(pcDev, srv.ip);
-0537        if (!tr.ok) return { ok: false, reason: 'Server DHCP tidak terjangkau.' };
-0538        const prefix = srv.ip.split('.').slice(0, 3).join('.');
-0539        const hostNum = 50 + Math.floor(Math.random() * 150);
-0540        pcDev.ip = `${prefix}.${hostNum}`;
-0541        pcDev.mask = srv.mask || '255.255.255.0';
-0542        pcDev.gateway = srv.gateway || `${prefix}.1`;
-0543        pcDev.dns = srv.ip;
-0544        return { ok: true, path: tr.path };
-0545      }
-0546   
-0547      function animatePacket(points, colorHex = 0x38bdf8) {
-0548        if (!points || points.length < 2) return;
-0549        const mesh = new THREE.Mesh(
-0550          new THREE.SphereGeometry(0.22, 16, 16),
-0551          new THREE.MeshBasicMaterial({ color: colorHex })
-0552        );
-0553        mesh.position.copy(points[0]);
-0554        scene.add(mesh);
-0555        state.packets.push({ mesh, path: points, seg: 0, progress: 0 });
-0556      }
-0557   
-0558      // ================= PANEL INSPEKTOR KANAN =================
-0559      let currentTab = 'config';
-0560      function openInspector(devId) {
-0561        state.selectedId = devId; const dev = state.devices[devId]; if (!dev) return;
-0562        document.getElementById('inspector-panel').style.display = 'flex';
-0563        document.getElementById('insp-title').textContent = dev.name;
-0564        document.getElementById('insp-sub').textContent = dev.role;
-0565        currentTab = dev.type === 'pc' ? 'browser' : (dev.type === 'server' ? 'services' : 'cli');
-0566        renderInspector();
-0567      }
-0568      function closeInspector() { state.selectedId = null; document.getElementById('inspector-panel').style.display = 'none'; }
-0569      function setInspTab(tab) { currentTab = tab; renderInspector(); }
-0570   
-0571      function renderInspector() {
-0572        const dev = state.devices[state.selectedId]; if (!dev) return;
-0573        const tabsEl = document.getElementById('insp-tabs'), bodyEl = document.getElementById('insp-body');
-0574        let tabs = [];
-0575        if (dev.type === 'router') tabs = [{ id: 'cli', label: '💻 Cisco CLI' }, { id: 'config', label: '⚙️ Interfaces' }, { id: 'links', label: '🔌 Kabel' }];
-0576        else if (dev.type === 'switch') tabs = [{ id: 'cli', label: '💻 Switch CLI' }, { id: 'links', label: '🔌 Kabel' }];
-0577        else if (dev.type === 'pc') tabs = [{ id: 'browser', label: '🌐 Browser' }, { id: 'cmd', label: '⌨️ CMD' }, { id: 'config', label: '⚙️ IP Config' }, { id: 'links', label: '🔌 Kabel' }];
-0578        else if (dev.type === 'server') tabs = [{ id: 'services', label: '🌍 DNS & Web' }, { id: 'config', label: '⚙️ IP Config' }, { id: 'links', label: '🔌 Kabel' }];
-0579   
-0580        if (!tabs.some(t => t.id === currentTab)) currentTab = tabs[0].id;
-0581        tabsEl.innerHTML = tabs.map(t => `<div class="insp-tab ${t.id === currentTab ? 'active' : ''}" onclick="setInspTab('${t.id}')">${t.label}</div>`).join('');
-0582   
-0583        if (currentTab === 'cli') {
-0584          bodyEl.innerHTML = `<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Perintah: <b>show ip route</b>, <b>ping kelompoktelu.com</b>, <b>conf t</b>, <b>help</b></div>
-0585            <div class="cli-box" id="cli-output">${escapeHtml(dev.cliLog)}</div>
-0586            <div class="cli-input-row"><input id="cli-input" placeholder="Ketik Cisco CLI..." onkeydown="if(event.key==='Enter') runCliInput()" /><button class="btn active" onclick="runCliInput()">Kirim</button></div>
-0587            <div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">
-0588              <button class="btn" onclick="quickCli('show ip route')">sh ip route</button>
-0589              <button class="btn" onclick="quickCli('show ip interface brief')">sh ip int br</button>
-0590              <button class="btn" onclick="quickCli('ping kelompoktelu.com')">ping domain</button>
-0591            </div>`;
-0592          const box = document.getElementById('cli-output'); box.scrollTop = box.scrollHeight;
-0593        } else if (currentTab === 'browser') {
-0594          const lastUrl = dev._lastUrl || 'http://kelompoktelu.com';
-0595          const lastHtml = dev._lastHtml || `<div style="text-align:center;color:#64748b;padding:28px 10px;"><b>Cisco Web Browser</b><br/><br/>Ketik URL (misal: <b>http://kelompoktelu.com</b>) lalu klik <b>Go</b>.</div>`;
-0596          bodyEl.innerHTML = `<div class="browser-bar"><input class="field-input" id="pc-url-input" value="${escapeHtml(lastUrl)}" onkeydown="if(event.key==='Enter') browseFromPc()" /><button class="btn active" onclick="browseFromPc()">Go</button></div>
-0597            <div class="browser-viewport">${lastHtml}</div>`;
-0598        } else if (currentTab === 'cmd') {
-0599          dev._cmdLog = dev._cmdLog || `PC Command Line 1.0\nC:\\> Ketik: ipconfig, ipconfig /renew, nslookup kelompoktelu.com, ping kelompoktelu.com\n\n`;
-0600          bodyEl.innerHTML = `<div class="cli-box" id="pc-cmd-out">${escapeHtml(dev._cmdLog)}</div>
-0601            <div class="cli-input-row"><input id="pc-cmd-in" placeholder="ping kelompoktelu.com" onkeydown="if(event.key==='Enter') runPcCmd()" /><button class="btn active" onclick="runPcCmd()">Run</button></div>
-0602            <div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">
-0603              <button class="btn" onclick="quickPcCmd('ipconfig')">ipconfig</button>
-0604              <button class="btn" onclick="quickPcCmd('nslookup kelompoktelu.com')">nslookup</button>
-0605              <button class="btn" onclick="quickPcCmd('ping kelompoktelu.com')">ping domain</button>
-0606            </div>`;
-0607          const box = document.getElementById('pc-cmd-out'); box.scrollTop = box.scrollHeight;
-0608        } else if (currentTab === 'config') {
-0609          if (dev.type === 'pc' || dev.type === 'server') {
-0610            bodyEl.innerHTML = `<div class="field-group"><label>Nama Perangkat</label><input class="field-input" id="cfg-name" value="${escapeHtml(dev.name)}" /></div>
-0611              ${dev.type === 'pc' ? `<div class="field-group"><label>Mode IP</label><select class="field-select" id="cfg-mode" onchange="togglePcIpMode(this.value)"><option value="dhcp" ${dev.ipMode==='dhcp'?'selected':''}>DHCP</option><option value="static" ${dev.ipMode==='static'?'selected':''}>Static</option></select></div>` : ''}
-0612              <div class="field-group"><label>IPv4 Address</label><input class="field-input" id="cfg-ip" value="${escapeHtml(dev.ip)}" placeholder="192.168.1.20" /></div>
-0613              <div class="field-group"><label>Subnet Mask</label><input class="field-input" id="cfg-mask" value="${escapeHtml(dev.mask)}" /></div>
-0614              <div class="field-group"><label>Default Gateway</label><input class="field-input" id="cfg-gw" value="${escapeHtml(dev.gateway)}" placeholder="192.168.1.1" /></div>
-0615              <div class="field-group"><label>DNS Server</label><input class="field-input" id="cfg-dns" value="${escapeHtml(dev.dns)}" placeholder="192.168.10.2" /></div>
-0616              <button class="btn active" style="width:100%;justify-content:center;" onclick="saveDeviceIpConfig()">💾 Simpan Konfigurasi IP</button>`;
-0617          } else if (dev.type === 'router') {
-0618            const ifRows = Object.entries(dev.interfaces).map(([pName, info]) => `<div style="background:#0f172a;padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #1e293b;">
-0619              <div style="display:flex;justify-content:space-between;margin-bottom:5px;"><b style="color:#38bdf8;">${pName}</b><label style="font-size:11px;"><input type="checkbox" id="if-up-${pName}" ${info.up?'checked':''}/> ON</label></div>
-0620              <div style="display:flex;gap:6px;"><input class="field-input" id="if-ip-${pName}" value="${escapeHtml(info.ip)}" placeholder="IP Address" /><input class="field-input" id="if-mask-${pName}" value="${escapeHtml(info.mask)}" /></div></div>`).join('');
-0621            bodyEl.innerHTML = `<div class="field-group"><label>Hostname</label><input class="field-input" id="cfg-name" value="${escapeHtml(dev.name)}" /></div>
-0622              <div class="field-group"><label>DNS Name-Server</label><input class="field-input" id="cfg-r-dns" value="${escapeHtml(dev.nameServer)}" /></div>${ifRows}
-0623              <button class="btn active" style="width:100%;justify-content:center;" onclick="saveRouterInterfaces()">💾 Terapkan Router</button>`;
-0624          }
-0625        } else if (currentTab === 'services') {
-0626          const recList = Object.entries(dev.dnsRecords || {}).map(([dom, ip]) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 8px;border-radius:6px;margin-bottom:4px;">
-0627            <span><b>${escapeHtml(dom)}</b> → <span style="color:#34d399;">${escapeHtml(ip)}</span></span><button class="btn btn-danger" style="padding:2px 6px;" onclick="deleteDnsRecord('${escapeHtml(dom)}')">✕</button></div>`).join('') || '<div style="color:#64748b;font-size:11px;">Belum ada A-Record.</div>';
-0628          bodyEl.innerHTML = `<div style="font-weight:700;color:#38bdf8;margin-bottom:6px;">📡 DNS Server (A-Records)</div>${recList}
-0629            <div style="display:flex;gap:5px;margin:8px 0 14px;"><input class="field-input" id="new-dns-dom" placeholder="domainbaru.com" /><input class="field-input" id="new-dns-ip" placeholder="192.168.10.2" /><button class="btn active" onclick="addDnsRecord()">+ Add</button></div>
-0630            <div style="font-weight:700;color:#a855f7;margin-bottom:6px;">🌐 HTTP Web Server (index.html)</div>
-0631            <textarea class="field-textarea" id="srv-html-edit" rows="6">${escapeHtml(dev.htmlContent || '')}</textarea>
-0632            <button class="btn active" style="width:100%;justify-content:center;margin-top:6px;" onclick="saveServerHtml()">💾 Simpan Halaman Web</button>`;
-0633        } else if (currentTab === 'links') {
-0634          const devLinks = state.links.filter(l => l.a === dev.id || l.b === dev.id);
-0635          const listHtml = devLinks.map(l => {
-0636            const otherId = l.a === dev.id ? l.b : l.a, myP = l.a === dev.id ? l.portA : l.portB, otherP = l.a === dev.id ? l.portB : l.portA;
-0637            return `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 8px;border-radius:6px;margin-bottom:4px;">
-0638              <span><b>${myP}</b> ↔ ${state.devices[otherId]?.name} (${otherP})</span><button class="btn btn-danger" style="padding:2px 6px;" onclick="removeLink('${l.id}')">Putus</button></div>`;
-0639          }).join('') || '<div style="color:#64748b;">Tidak ada kabel terhubung.</div>';
-0640          bodyEl.innerHTML = `<div style="margin-bottom:8px;color:#94a3b8;font-size:11.5px;">Port: ${Object.keys(dev.ports).map(p => `<span class="port-badge">${p}: ${dev.ports[p]?'Terhubung':'Kosong'}</span>`).join(' ')}</div>
-0641            ${listHtml}<button class="btn active" style="width:100%;justify-content:center;margin-top:8px;" onclick="setToolMode('cable');closeInspector();">+ Tambah Kabel Baru</button>`;
-0642        }
-0643      }
-0644   
-0645      // ================= HANDLER CLI, BROWSER & CMD =================
-0646      function quickCli(cmd) { const inp = document.getElementById('cli-input'); if (inp) { inp.value = cmd; runCliInput(); } }
-0647      function runCliInput() {
-0648        const dev = state.devices[state.selectedId], inp = document.getElementById('cli-input');
-0649        if (!dev || !inp || !inp.value.trim()) return;
-0650        const cmd = inp.value.trim();
-0651        dev.cliLog += `${dev.name}> ${cmd}\n`;
-0652        if (cmd === 'help') {
-0653          dev.cliLog += `Perintah: show ip route, show ip interface brief, ping <target>, conf t\n`;
-0654        } else if (cmd === 'show ip interface brief') {
-0655          if (dev.interfaces) Object.entries(dev.interfaces).forEach(([p, i]) => { dev.cliLog += `${p.padEnd(10)} ${(i.ip || 'unassigned').padEnd(16)} ${i.up ? 'up' : 'down'}\n`; });
-0656          else dev.cliLog += `Switch Layer 2 aktif.\n`;
-0657        } else if (cmd === 'show ip route') {
-0658          if (dev.interfaces) Object.entries(dev.interfaces).forEach(([p, i]) => { if (i.ip && i.up) dev.cliLog += `C    ${i.ip}/24 is directly connected, ${p}\n`; });
-0659        } else if (cmd.startsWith('ping ')) {
-0660          const res = resolveDomain(dev, cmd.slice(5).trim());
-0661          if (!res.ok) dev.cliLog += `Ping gagal: ${res.reason}\n`;
-0662          else {
-0663            const tr = traceRoutePath(dev, res.ip);
-0664            if (tr.ok) { animatePacket(tr.path, 0x38bdf8); dev.cliLog += `Sending 5 ICMP Echos to ${res.ip}: !!!!! (100%)\n`; }
-0665            else dev.cliLog += `Request timed out: ${tr.reason}\n`;
-0666          }
-0667        } else if (cmd === 'conf t') {
-0668          dev.cliLog += `Gunakan tab Interfaces untuk mengatur IP Router secara visual.\n`;
-0669        } else dev.cliLog += `% Invalid input.\n`;
-0670        dev.cliLog += `\n`;
-0671        renderInspector();
-0672      }
-0673   
-0674      function browseFromPc() {
-0675        const dev = state.devices[state.selectedId], urlInp = document.getElementById('pc-url-input');
-0676        if (!dev || !urlInp) return;
-0677        const url = urlInp.value.trim(); dev._lastUrl = url;
-0678        const res = resolveDomain(dev, url);
-0679        if (!res.ok) { dev._lastHtml = `<div style="color:#dc2626;padding:12px;"><b>ERR_NAME_NOT_RESOLVED</b><br/>${res.reason}</div>`; renderInspector(); return; }
-0680        const tr = traceRoutePath(dev, res.ip);
-0681        if (!tr.ok) { dev._lastHtml = `<div style="color:#dc2626;padding:12px;"><b>ERR_CONNECTION_TIMED_OUT</b><br/>${tr.reason}</div>`; renderInspector(); return; }
-0682        animatePacket(tr.path, 0xa855f7);
-0683        const srv = Object.values(state.devices).find(d => d.type === 'server' && d.ip === res.ip);
-0684        dev._lastHtml = srv ? srv.htmlContent : `<div style="color:#dc2626;padding:12px;"><b>404 Not Found</b><br/>Host ${res.ip} bukan Web Server.</div>`;
-0685        renderInspector();
-0686      }
-0687   
-0688      function quickPcCmd(cmd) { const inp = document.getElementById('pc-cmd-in'); if (inp) { inp.value = cmd; runPcCmd(); } }
-0689      function runPcCmd() {
-0690        const dev = state.devices[state.selectedId], inp = document.getElementById('pc-cmd-in');
-0691        if (!dev || !inp || !inp.value.trim()) return;
-0692        const cmd = inp.value.trim(); dev._cmdLog += `C:\\> ${cmd}\n`;
-0693        if (cmd === 'ipconfig') dev._cmdLog += `IPv4: ${dev.ip || '0.0.0.0'} | Mask: ${dev.mask} | GW: ${dev.gateway || '-'} | DNS: ${dev.dns || '-'}\n`;
-0694        else if (cmd === 'ipconfig /renew') {
-0695          const d = requestDhcp(dev);
-0696          if (d.ok) { animatePacket(d.path, 0x34d399); dev._cmdLog += `DHCP Sukses! IP: ${dev.ip}\n`; } else dev._cmdLog += `DHCP Gagal: ${d.reason}\n`;
-0697        } else if (cmd.startsWith('nslookup ')) {
-0698          const r = resolveDomain(dev, cmd.slice(9).trim());
-0699          dev._cmdLog += r.ok ? `Address: ${r.ip}\n` : `DNS Error: ${r.reason}\n`;
-0700        } else if (cmd.startsWith('ping ')) {
-0701          const r = resolveDomain(dev, cmd.slice(5).trim());
-0702          if (!r.ok) dev._cmdLog += `Host tidak ditemukan: ${r.reason}\n`;
-0703          else {
-0704            const tr = traceRoutePath(dev, r.ip);
-0705            if (tr.ok) { animatePacket(tr.path, 0x38bdf8); dev._cmdLog += `Reply from ${r.ip}: bytes=32 time<1ms TTL=128\n`; }
-0706            else dev._cmdLog += `Destination unreachable: ${tr.reason}\n`;
-0707          }
-0708        } else dev._cmdLog += `Perintah tidak dikenali.\n`;
-0709        dev._cmdLog += `\n`;
-0710        renderInspector();
-0711      }
-0712   
-0713      // ================= HANDLER SIMPAN KONFIGURASI =================
-0714      function togglePcIpMode(mode) {
-0715        const dev = state.devices[state.selectedId]; if (!dev) return;
-0716        dev.ipMode = mode;
-0717        if (mode === 'dhcp') {
-0718          const d = requestDhcp(dev);
-0719          if (d.ok) { animatePacket(d.path, 0x34d399); showToast(`DHCP IP: ${dev.ip}`); } else showToast(d.reason);
-0720        }
-0721        renderInspector();
-0722      }
-0723   
-0724      function saveDeviceIpConfig() {
-0725        const dev = state.devices[state.selectedId]; if (!dev) return;
-0726        dev.name = document.getElementById('cfg-name').value.trim() || dev.name;
-0727        dev.ip = document.getElementById('cfg-ip').value.trim();
-0728        dev.mask = document.getElementById('cfg-mask').value.trim();
-0729        dev.gateway = document.getElementById('cfg-gw').value.trim();
-0730        dev.dns = document.getElementById('cfg-dns').value.trim();
-0731        if (dev.labelEl) dev.labelEl.textContent = dev.name;
-0732        document.getElementById('insp-title').textContent = dev.name;
-0733        showToast('Konfigurasi IP disimpan!');
-0734      }
-0735   
-0736      function saveRouterInterfaces() {
-0737        const dev = state.devices[state.selectedId]; if (!dev || dev.type !== 'router') return;
-0738        dev.name = document.getElementById('cfg-name').value.trim() || dev.name;
-0739        dev.nameServer = document.getElementById('cfg-r-dns').value.trim();
-0740        Object.keys(dev.interfaces).forEach(p => {
-0741          dev.interfaces[p].up = document.getElementById(`if-up-${p}`).checked;
-0742          dev.interfaces[p].ip = document.getElementById(`if-ip-${p}`).value.trim();
-0743          dev.interfaces[p].mask = document.getElementById(`if-mask-${p}`).value.trim();
-0744        });
-0745        if (dev.labelEl) dev.labelEl.textContent = dev.name;
-0746        document.getElementById('insp-title').textContent = dev.name;
-0747        showToast('Konfigurasi Router diterapkan!');
-0748      }
-0749   
-0750      function addDnsRecord() {
-0751        const dev = state.devices[state.selectedId];
-0752        const dom = document.getElementById('new-dns-dom').value.trim().toLowerCase();
-0753        const ip = document.getElementById('new-dns-ip').value.trim();
-0754        if (!dev || !dom || !ip) return;
-0755        dev.dnsRecords[dom] = ip;
-0756        renderInspector();
-0757        showToast(`A-Record ${dom} ditambahkan.`);
-0758      }
-0759   
-0760      function deleteDnsRecord(dom) {
-0761        const dev = state.devices[state.selectedId];
-0762        if (dev && dev.dnsRecords) { delete dev.dnsRecords[dom]; renderInspector(); }
-0763      }
-0764   
-0765      function saveServerHtml() {
-0766        const dev = state.devices[state.selectedId], txt = document.getElementById('srv-html-edit');
-0767        if (dev && txt) { dev.htmlContent = txt.value; showToast('Konten Web Server disimpan!'); }
-0768      }
-0769   
-0770      function setToolMode(mode) {
-0771        state.toolMode = mode;
-0772        state.pendingCable = null;
-0773        document.getElementById('tool-select').classList.toggle('active', mode === 'select');
-0774        document.getElementById('tool-cable').classList.toggle('active', mode === 'cable');
-0775        showToast(`Mode: ${mode === 'cable' ? 'Pasang Kabel (Klik 2 Perangkat)' : 'Pilih / Inspeksi'}`);
-0776      }
-0777   
-0778      // ================= RAYCASTER KLIK 3D =================
-0779      const raycaster = new THREE.Raycaster();
-0780      const mouse = new THREE.Vector2();
-0781   
-0782      renderer.domElement.addEventListener('pointerdown', (e) => {
-0783        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-0784        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-0785        raycaster.setFromCamera(mouse, camera);
-0786        const meshes = Object.values(state.devices).map(d => d.mesh);
-0787        const hits = raycaster.intersectObjects(meshes, true);
-0788        if (hits.length > 0) {
-0789          let obj = hits[0].object;
-0790          while (obj && !obj.userData.deviceId) obj = obj.parent;
-0791          if (obj && obj.userData.deviceId) {
-0792            if (state.toolMode === 'cable') handleCableClick(obj.userData.deviceId);
-0793            else openInspector(obj.userData.deviceId);
-0794          }
-0795        }
-0796      });
-0797   
-0798      window.addEventListener('resize', () => {
-0799        camera.aspect = window.innerWidth / window.innerHeight;
-0800        camera.updateProjectionMatrix();
-0801        renderer.setSize(window.innerWidth, window.innerHeight);
-0802      });
-0803   
-0804      // ================= TOPOLOGI & KONFIGURASI JADI (SIAP AKSES DNS) =================
-0805      let guideBoxEl = null;
-0806      function loadPresetTopology() {
-0807        clearTopology();
-0808   
-0809        // Susunan mengikuti diagram referensi: 4 router backbone, 5 switch akses,
-0810        // 12 PC klien, serta 2 server (Web dan DNS).
-0811        const routers = [
-0812          addDevice('router', -9, -4),
-0813          addDevice('router', -3, -4),
-0814          addDevice('router',  3, -4),
-0815          addDevice('router',  9, -4)
-0816        ];
-0817        const switches = [
-0818          addDevice('switch', -12, 0),
-0819          addDevice('switch', -6, 0),
-0820          addDevice('switch',  0, 0),
-0821          addDevice('switch',  6, 0),
-0822          addDevice('switch', 12, 0)
-0823        ];
-0824        const pcGroups = [
-0825          [-13, -11, -9],
-0826          [-7, -5, -3],
-0827          [-1, 1, 3],
-0828          [5, 7, 9]
-0829        ];
-0830        const pcNames = ['PC12','PC13','PC14','PC1','PC2','PC3','PC6','PC7','PC8','PC9','PC10','PC11'];
-0831        const pcs = [];
-0832        pcGroups.forEach((xs, gi) => xs.forEach((x, j) => {
-0833          const pc = addDevice('pc', x, 5.3);
-0834          pc.name = pcNames[gi * 3 + j];
-0835          pc.labelEl.textContent = pc.name;
-0836          pcs.push(pc);
-0837        }));
-0838        const web = addDevice('server', -15, 4.2);
-0839        const dns = addDevice('server', -11.5, 4.2);
-0840        web.name = 'Web Server'; web.labelEl.textContent = web.name;
-0841        dns.name = 'DNS Server'; dns.labelEl.textContent = dns.name;
-0842   
-0843        routers.forEach((r, i) => {
-0844          r.name = `Router${i}`;
-0845          r.labelEl.textContent = r.name;
-0846        });
-0847        switches.forEach((sw, i) => {
-0848          sw.name = `Switch${i}`;
-0849          sw.labelEl.textContent = sw.name;
-0850        });
-0851   
-0852        // Backbone dan akses LAN mengikuti tabel IP serta CLI pada PPT Kelompok 3.
-0853        const backbone = [
-0854          [routers[0], 'Gig0/1', routers[1], 'Gig0/1', 0x34d399], // BGP 10.10.10.0/30
-0855          [routers[1], 'Gig0/2', routers[2], 'Gig0/2', 0x3b82f6], // OSPF 20.20.20.0/30
-0856          [routers[2], 'Gig0/1', routers[3], 'Gig0/2', 0xf59e0b]  // Static 30.30.30.0/30
-0857        ];
-0858        backbone.forEach(([a, pa, b, pb, color]) => {
-0859          if (connectDevices(a.id, pa, b.id, pb)) state.links[state.links.length - 1].line.material.color.setHex(color);
-0860        });
-0861   
-0862        // Switch0 = server; Switch1 = PC1-3; Switch2 = PC6-8;
-0863        // Switch3 = PC9-11; Switch4 = PC12-14 (sesuai tabel PPT).
-0864        const access = [
-0865          [0,0,'Gig0/0'], [0,4,'Gig0/2'], [1,1,'Gig0/0'],
-0866          [3,2,'Gig0/1'], [3,3,'Gig0/0']
-0867        ];
-0868        access.forEach(([ri, si, port]) => connectDevices(routers[ri].id, port, switches[si].id, 'Fa0/1'));
-0869   
-0870        const swForGroup = [4,1,2,3];
-0871        pcGroups.forEach((_, gi) => {
-0872          const sw = switches[swForGroup[gi]];
-0873          for (let j = 0; j < 3; j++) connectDevices(sw.id, `Fa0/${j + 2}`, pcs[gi * 3 + j].id, 'Eth0');
-0874        });
-0875        connectDevices(switches[0].id, 'Fa0/2', web.id, 'Eth0');
-0876        connectDevices(switches[0].id, 'Fa0/3', dns.id, 'Eth0');
-0877   
-0878        const mask24 = '255.255.255.0', mask30 = '255.255.255.252';
-0879        // Server sesuai PPT: Web .2 dan DNS .3, gateway .1.
-0880        Object.assign(web, { ipMode:'static', ip:'192.168.10.2', mask:mask24, gateway:'192.168.10.1', dns:'192.168.10.3' });
-0881        Object.assign(dns, { ipMode:'static', ip:'192.168.10.3', mask:mask24, gateway:'192.168.10.1', dns:'192.168.10.3' });
-0882        dns.dnsRecords = { 'www.kelompoktelu.com':'192.168.10.2' };
-0883        web.htmlContent = `<div style="font-family:sans-serif;padding:14px;text-align:center;color:#0f172a"><h3>WEB SERVER KELOMPOK 3</h3><p>SMK Al-Kautsar Purwokerto</p><p>www.kelompoktelu.com</p><p>HTTP / HTTPS aktif</p></div>`;
-0884        dns.htmlContent = '';
-0885   
-0886        // Alamat interface router persis seperti tabel PPT.
-0887        const setIf = (r, pName, ip, mask=mask24, up=true) => Object.assign(r.interfaces[pName], {ip, mask, up});
-0888        setIf(routers[0], 'Gig0/0', '192.168.10.1', mask24, true);
-0889        setIf(routers[0], 'Gig0/1', '10.10.10.1', mask30, true);
-0890        setIf(routers[0], 'Gig0/2', '192.168.20.1', mask24, true);
-0891        routers[0].nameServer='192.168.10.3';
-0892        setIf(routers[1], 'Gig0/0', '192.168.30.1', mask24, true);
-0893        setIf(routers[1], 'Gig0/1', '10.10.10.2', mask30, true);
-0894        setIf(routers[1], 'Gig0/2', '20.20.20.1', mask30, true);
-0895        routers[1].nameServer='192.168.10.3';
-0896        setIf(routers[2], 'Gig0/0', '', mask24, false);
-0897        setIf(routers[2], 'Gig0/1', '30.30.30.1', mask30, true);
-0898        setIf(routers[2], 'Gig0/2', '20.20.20.2', mask30, true);
-0899        routers[2].nameServer='192.168.10.3';
-0900        setIf(routers[3], 'Gig0/0', '192.168.50.1', mask24, true);
-0901        setIf(routers[3], 'Gig0/1', '192.168.40.1', mask24, true);
-0902        setIf(routers[3], 'Gig0/2', '30.30.30.2', mask30, true);
-0903        routers[3].nameServer='192.168.10.3';
-0904   
-0905        // DHCP pool dan konfigurasi routing dari PPT dimuat ke tab Cisco CLI.
-0906        routers[0].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router0\nRouter0(config)# interface Gig0/0\n ip address 192.168.10.1 255.255.255.0\n no shutdown\n exit\nRouter0(config)# interface Gig0/2\n ip address 192.168.20.1 255.255.255.0\n no shutdown\n exit\nRouter0(config)# interface Gig0/1\n ip address 10.10.10.1 255.255.255.252\n no shutdown\n exit\nRouter0(config)# ip dhcp excluded-address 192.168.20.1\nRouter0(config)# ip dhcp pool lan1\n network 192.168.20.0 255.255.255.0\n default-router 192.168.20.1\n dns-server 192.168.10.3\n exit\nRouter0(config)# router bgp 100\n neighbor 10.10.10.2 remote-as 200\n network 192.168.10.0 mask 255.255.255.0\n network 192.168.20.0 mask 255.255.255.0\n network 10.10.10.0 mask 255.255.255.252\n end\nRouter0# write memory\n`;
-0907        routers[1].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router1\nRouter1(config)# interface Gig0/1\n ip address 10.10.10.2 255.255.255.252\n no shutdown\n exit\nRouter1(config)# interface Gig0/0\n ip address 192.168.30.1 255.255.255.0\n no shutdown\n exit\nRouter1(config)# interface Gig0/2\n ip address 20.20.20.1 255.255.255.252\n no shutdown\n exit\nRouter1(config)# ip dhcp excluded-address 192.168.30.1\nRouter1(config)# ip dhcp pool lan2\n network 192.168.30.0 255.255.255.0\n default-router 192.168.30.1\n dns-server 192.168.10.3\n exit\nRouter1(config)# router bgp 200\n neighbor 10.10.10.1 remote-as 100\n network 192.168.30.0 mask 255.255.255.0\n redistribute connected\n redistribute ospf 1 match internal external 1 external 2\n exit\nRouter1(config)# router ospf 1\n network 20.20.20.0 0.0.0.3 area 0\n network 192.168.30.0 0.0.0.255 area 0\n redistribute bgp 200 subnets\n end\nRouter1# write memory\n`;
-0908        routers[2].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router2\nRouter2(config)# interface Gig0/2\n ip address 20.20.20.2 255.255.255.252\n no shutdown\n exit\nRouter2(config)# interface Gig0/1\n ip address 30.30.30.1 255.255.255.252\n no shutdown\n exit\nRouter2(config)# ip route 192.168.40.0 255.255.255.0 30.30.30.2\nRouter2(config)# ip route 192.168.50.0 255.255.255.0 30.30.30.2\nRouter2(config)# router ospf 1\n network 20.20.20.0 0.0.0.3 area 0\n network 30.30.30.0 0.0.0.3 area 0\n redistribute static subnets\n end\nRouter2# write memory\n`;
-0909        routers[3].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router3\nRouter3(config)# interface Gig0/2\n ip address 30.30.30.2 255.255.255.252\n no shutdown\n exit\nRouter3(config)# interface Gig0/1\n ip address 192.168.40.1 255.255.255.0\n no shutdown\n exit\nRouter3(config)# interface Gig0/0\n ip address 192.168.50.1 255.255.255.0\n no shutdown\n exit\nRouter3(config)# ip route 0.0.0.0 0.0.0.0 30.30.30.1\nRouter3# copy running-config startup-config\nRouter3# show ip route\n`;
-0910   
-0911        // Lease contoh untuk klien DHCP dan alamat statis pada LAN Router3.
-0912        // Rentang DHCP tidak dirinci per-host di PPT; .2-.4 dipakai sebagai lease simulasi.
-0913        const leaseSets = [
-0914          {start:0, net:'192.168.20.', gw:'192.168.20.1', dns:'192.168.10.3', mode:'dhcp'},
-0915          {start:3, net:'192.168.30.', gw:'192.168.30.1', dns:'192.168.10.3', mode:'dhcp'},
-0916          {start:6, net:'192.168.40.', gw:'192.168.40.1', dns:'192.168.10.3', mode:'static'},
-0917          {start:9, net:'192.168.50.', gw:'192.168.50.1', dns:'192.168.10.3', mode:'static'}
-0918        ];
-0919        leaseSets.forEach(g => {
-0920          for (let j=0;j<3;j++) {
-0921            const pc=pcs[g.start+j];
-0922            Object.assign(pc, {ipMode:g.mode, ip:g.net+(j+2), mask:mask24, gateway:g.gw, dns:g.dns});
-0923          }
-0924        });
-0925        pcs[0].ipMode = pcs[0].ipMode; // DHCP group PC12-PC14
-0926   
-0927        // Label port aktif dan identitas layanan.
-0928        switches.forEach((sw, i) => { sw.role = ['Switch server','Switch LAN Router1 / PC1-PC3','Switch LAN Router3 / PC6-PC8','Switch LAN Router3 / PC9-PC11','Switch LAN Router0 / PC12-PC14'][i]; });
-0929        switches.forEach((sw, i) => { sw.cliLog = `${sw.name} • Pemetaan port sesuai topologi PPT\nFa0/1 : Uplink ke router\n${i===0 ? 'Fa0/2 : Web Server\nFa0/3 : DNS Server' : i===1 ? 'Fa0/2 : PC1\nFa0/3 : PC2\nFa0/4 : PC3' : i===2 ? 'Fa0/2 : PC6\nFa0/3 : PC7\nFa0/4 : PC8' : i===3 ? 'Fa0/2 : PC9\nFa0/3 : PC10\nFa0/4 : PC11' : 'Fa0/2 : PC12\nFa0/3 : PC13\nFa0/4 : PC14'}\nCatatan: PPT tidak mencantumkan perintah konfigurasi CLI switch.`; });
-0930   
-0931        // Panel petunjuk seperti tampilan referensi.
-0932        if (!guideBoxEl) {
-0933          guideBoxEl = document.createElement('div');
-0934          guideBoxEl.style.cssText = 'position:absolute;bottom:14px;left:14px;max-width:560px;background:rgba(15,23,42,.92);border:1px solid #1e293b;border-radius:10px;padding:9px 12px;font-size:11px;color:#e2e8f0;z-index:25;backdrop-filter:blur(8px);';
-0935          container.appendChild(guideBoxEl);
-0936        }
-0937        guideBoxEl.style.display = 'block';
-0938        guideBoxEl.innerHTML = `<div style="display:flex;gap:12px;flex-wrap:wrap;line-height:1.6"><span><b style="color:#34d399">■</b> Jalur BGP (10.10.10.0/30)</span><span><b style="color:#3b82f6">■</b> Jalur OSPF (20.20.20.0/30)</span><span><b style="color:#f59e0b">■</b> Jalur Static (30.30.30.0/30)</span><span><b style="color:#94a3b8">■</b> Kabel Akses LAN</span></div>`;
-0939   
-0940        // Kamera dibuat lebih lebar agar seluruh topologi terlihat saat pertama dibuka.
-0941        camera.position.set(0, 20, 28);
-0942        controls.target.set(0, 0, 0);
-0943        controls.update();
-0944        showToast('Topologi Kelompok 3 berhasil dimuat!');
-0945      }
-0946   
-0947      loadPresetTopology();
-0948   
-0949      // ================= RENDER LOOP =================
-0950      function animate() {
-0951        requestAnimationFrame(animate);
-0952        controls.update();
-0953        if (holoMonument && holoMonument.userData.orbitRing) holoMonument.userData.orbitRing.rotation.z += 0.008;
-0954        if (holoMonument && holoMonument.userData.baseRing) holoMonument.userData.baseRing.material.opacity = 0.72 + Math.sin(Date.now() * 0.002) * 0.22;
-0955   
-0956        for (let i = state.packets.length - 1; i >= 0; i--) {
-0957          const p = state.packets[i];
-0958          p.progress += 0.035;
-0959          if (p.progress >= 1) {
-0960            p.progress = 0; p.seg++;
-0961            if (p.seg >= p.path.length - 1) { scene.remove(p.mesh); state.packets.splice(i, 1); continue; }
-0962          }
-0963          p.mesh.position.lerpVectors(p.path[p.seg], p.path[p.seg + 1], p.progress);
-0964        }
-0965   
-0966        Object.values(state.devices).forEach(dev => {
-0967          const pos = dev.mesh.position.clone();
-0968          pos.y += 2.1;
-0969          pos.project(camera);
-0970          dev.labelEl.style.left = `${(pos.x * 0.5 + 0.5) * window.innerWidth}px`;
-0971          dev.labelEl.style.top = `${(-(pos.y * 0.5) + 0.5) * window.innerHeight}px`;
-0972        });
-0973   
-0974        renderer.render(scene, camera);
-0975      }
-0976      animate();
-0977    </script>
-0978  </div>
-0979  </body>
-0980  </html>
+    /* ===== VISUAL POLISH / HIGH-DPI ===== */
+    html, body, #canvas-container { width:100%; height:100%; }
+    body { background: radial-gradient(ellipse at 50% 38%, #101f3c 0%, #070e1d 48%, #040813 100%); }
+    #top-toolbar {
+      top:18px; left:18px; width:min(470px, calc(100vw - 36px));
+      padding:15px 17px 14px; border-radius:16px;
+      background:linear-gradient(145deg, rgba(15,28,52,.96), rgba(7,15,31,.94));
+      border:1px solid rgba(77,163,220,.42);
+      box-shadow:0 16px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06);
+      backdrop-filter:blur(16px);
+    }
+    .brand-box { gap:13px; min-height:66px; }
+    .school-logo {
+      display:block; width:68px; height:68px; flex:0 0 68px;
+      object-fit:contain; border-radius:13px; padding:3px;
+      background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(226,244,255,.92));
+      border:1px solid rgba(52,211,153,.72);
+      box-shadow:0 0 22px rgba(52,211,153,.20), 0 5px 16px rgba(0,0,0,.3);
+    }
+    .brand-copy { min-width:0; }
+    .brand-kicker { color:#67d7ff; font-size:9px; font-weight:800; letter-spacing:.105em; line-height:1.5; margin-bottom:3px; }
+    .brand-title { font-size:20px; line-height:1.15; letter-spacing:-.025em; font-weight:800; }
+    .brand-sub { margin-top:5px; color:#a9c4df; font-size:10px; font-weight:600; letter-spacing:.025em; }
+    .tool-group { gap:7px; margin-top:13px; }
+    .btn { border-radius:8px; padding:7px 10px; font-size:11px; border-color:rgba(100,150,190,.32); box-shadow:0 2px 7px rgba(0,0,0,.16); }
+    .btn:hover { transform:translateY(-1px); box-shadow:0 5px 14px rgba(0,0,0,.24); }
+    #inspector-panel {
+      top:18px; right:18px; width:min(390px, calc(100vw - 36px));
+      max-height:calc(100vh - 36px); border-radius:16px;
+      border-color:rgba(77,163,220,.42);
+      background:linear-gradient(155deg,rgba(15,28,52,.97),rgba(7,15,31,.97));
+      box-shadow:0 18px 48px rgba(0,0,0,.48);
+      backdrop-filter:blur(16px);
+    }
+    .insp-header { padding:16px 17px; }
+    #insp-title { font-size:16px; }
+    #insp-body { scrollbar-width:thin; scrollbar-color:#315879 transparent; }
+    .dev-label {
+      padding:4px 9px; font-size:11px; font-weight:750;
+      border:1px solid rgba(91,205,255,.75);
+      background:rgba(8,20,39,.94);
+      box-shadow:0 3px 12px rgba(0,0,0,.42);
+      text-shadow:0 1px 2px #000;
+    }
+    #toast-msg { border:1px solid rgba(125,211,252,.35); box-shadow:0 10px 30px rgba(0,0,0,.4); }
+    canvas { display:block; outline:none; }
+    @media (max-width:700px) {
+      #top-toolbar { top:9px; left:9px; width:calc(100vw - 18px); padding:10px; }
+      .school-logo { width:52px; height:52px; flex-basis:52px; }
+      .brand-title { font-size:16px; }
+      .brand-kicker { font-size:8px; }
+      .brand-sub { font-size:9px; }
+      .tool-group { max-height:86px; overflow:auto; }
+      #inspector-panel { top:auto; bottom:9px; left:9px; right:9px; width:auto; max-height:48vh; }
+    }
+\n  </style>
+</head>
+<body>
+<div id="canvas-container">
+  <div id="top-toolbar">
+    <div class="brand-box">
+      <img class="school-logo" src="data:image/webp;base64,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" alt="Logo SMK Al-Kautsar Purwokerto">
+      <div class="brand-copy">
+        <div class="brand-kicker">SMK AL-KAUTSAR PURWOKERTO • KELOMPOK 3</div>
+        <div class="brand-title">3D Network Topology</div>
+        <div class="brand-sub">BGP • OSPF • Static Routing • DHCP • DNS &amp; WEB</div>
+      </div>
+    </div>
+    <div class="tool-group">
+      <button class="btn active" id="tool-select" onclick="setToolMode('select')">??? Pilih</button>
+      <button class="btn" onclick="addDevice('router', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">? Router</button>
+      <button class="btn" onclick="addDevice('switch', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">? Switch</button>
+      <button class="btn" onclick="addDevice('pc', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">? PC</button>
+      <button class="btn" onclick="addDevice('server', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">? Server</button>
+      <button class="btn" id="tool-cable" onclick="setToolMode('cable')">?? Kabel</button>
+      <button class="btn" onclick="loadPresetTopology()">?? Muat Ulang Preset</button>
+      <button class="btn btn-danger" onclick="clearTopology()">??? Kosongkan</button>
+    </div>
+  </div>
+
+  <div id="inspector-panel">
+    <div class="insp-header">
+      <div>
+        <div id="insp-title">Device</div>
+        <div id="insp-sub">Role</div>
+      </div>
+      <button class="btn btn-danger" style="padding:3px 8px;" onclick="closeInspector()">?</button>
+    </div>
+    <div id="insp-tabs"></div>
+    <div id="insp-body"></div>
+  </div>
+
+  <div id="toast-msg">Notifikasi</div>
+
+  <script>
+    // ================= INISIALISASI THREE.JS =================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060b19);
+    scene.fog = new THREE.FogExp2(0x060b19, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 17, 24);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+    const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.9);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight.position.set(12, 22, 14);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
+    scene.add(gridHelper);
+
+    const floorPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.MeshStandardMaterial({ color: 0x070d1f, roughness: 0.85 })
+    );
+    floorPlane.rotation.x = -Math.PI / 2;
+    floorPlane.position.y = -0.02;
+    floorPlane.receiveShadow = true;
+    scene.add(floorPlane);
+
+    // ================= HOLOGRAM LOGO RESMI SEKOLAH =================
+    // Memakai gambar logo yang sudah tertanam pada elemen .school-logo di header,
+    // jadi tidak memerlukan file gambar terpisah saat diunggah ke GitHub Pages.
+    function createHologramMonument() {
+      const group = new THREE.Group();
+      group.position.set(0, 0, -11);
+
+      // Alas metalik dengan cincin cahaya.
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.15, 2.45, 0.34, 64),
+        new THREE.MeshStandardMaterial({ color: 0x101d32, metalness: 0.82, roughness: 0.24 })
+      );
+      base.position.y = 0.17;
+      base.castShadow = true;
+      group.add(base);
+
+      const baseRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.12, 0.055, 16, 96),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 })
+      );
+      baseRing.rotation.x = Math.PI / 2;
+      baseRing.position.y = 0.37;
+      group.add(baseRing);
+
+      // Panel belakang hologram.
+      const panel = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.25, 4.25),
+        new THREE.MeshBasicMaterial({ color: 0x07172a, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+      );
+      panel.position.set(0, 2.55, -0.08);
+      group.add(panel);
+
+      // Bingkai neon berlapis agar logo tampak seperti hologram.
+      const frame = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.72, 3.72),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+      );
+      frame.position.set(0, 2.55, 0.015);
+      group.add(frame);
+
+      const logoImg = document.querySelector('.school-logo');
+      const logoTexture = new THREE.TextureLoader().load(logoImg.src, (texture) => {
+        texture.encoding = THREE.sRGBEncoding;
+        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      });
+
+      const logoMaterial = new THREE.MeshBasicMaterial({
+        map: logoTexture,
+        transparent: false,
+        side: THREE.DoubleSide,
+        toneMapped: false
+      });
+      const logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.45, 3.45), logoMaterial);
+      logoMesh.position.set(0, 2.55, 0.06);
+      group.add(logoMesh);
+
+      // Bingkai sudut neon di sekeliling logo.
+      const border = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.PlaneGeometry(3.78, 3.78)),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 })
+      );
+      border.position.set(0, 2.55, 0.09);
+      group.add(border);
+
+      // Nama sekolah pada plakat kecil di bawah logo.
+      const titleCanvas = document.createElement('canvas');
+      titleCanvas.width = 1200;
+      titleCanvas.height = 180;
+      const ctx = titleCanvas.getContext('2d');
+      ctx.fillStyle = 'rgba(5, 75, 61, 0.96)';
+      ctx.beginPath();
+      ctx.roundRect(12, 12, 1176, 156, 30);
+      ctx.fill();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 52px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SMK AL-KAUTSAR PURWOKERTO', 600, 67);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = 'bold 34px Segoe UI, sans-serif';
+      ctx.fillText('KELOMPOK 3  •  3D NETWORK TOPOLOGY', 600, 124);
+      const titleTexture = new THREE.CanvasTexture(titleCanvas);
+      titleTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const titlePlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.25, 0.79),
+        new THREE.MeshBasicMaterial({ map: titleTexture, transparent: true, side: THREE.DoubleSide, toneMapped: false })
+      );
+      titlePlate.position.set(0, 0.93, 0.12);
+      group.add(titlePlate);
+
+      // Cincin orbit vertikal di sekeliling logo.
+      const orbitRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.18, 0.025, 12, 100),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.78 })
+      );
+      orbitRing.position.set(0, 2.55, 0.16);
+      group.add(orbitRing);
+      group.userData.orbitRing = orbitRing;
+      group.userData.baseRing = baseRing;
+
+      scene.add(group);
+      return group;
+    }
+    const holoMonument = createHologramMonument();
+
+    // ================= STATE GLOBAL & HELPER =================
+    const state = {
+      devices: {},
+      links: [],
+      packets: [],
+      counters: { router: 0, switch: 0, pc: 0, server: 0 },
+      selectedId: null,
+      toolMode: 'select',
+      pendingCable: null
+    };
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
+    }
+
+    function ipToInt(ip) {
+      const p = (ip || '').split('.').map(Number);
+      if (p.length !== 4 || p.some(n => isNaN(n) || n < 0 || n > 255)) return null;
+      return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
+    }
+
+    // ================= PEMBUATAN MODEL 3D PERANGKAT =================
+    function buildDeviceMesh(type) {
+      const group = new THREE.Group();
+      if (type === 'router') {
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.95, 0.95, 0.45, 24),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.4, roughness: 0.4 })
+        );
+        body.position.y = 0.25;
+        body.castShadow = true;
+        group.add(body);
+        const topRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.65, 0.04, 8, 24),
+          new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+        );
+        topRing.rotation.x = Math.PI / 2;
+        topRing.position.y = 0.49;
+        group.add(topRing);
+      } else if (type === 'switch') {
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(1.9, 0.35, 1.1),
+          new THREE.MeshStandardMaterial({ color: 0x0d9488, metalness: 0.4, roughness: 0.4 })
+        );
+        body.position.y = 0.2;
+        body.castShadow = true;
+        group.add(body);
+      } else if (type === 'pc') {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        base.position.y = 0.05;
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.12), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+        stand.position.y = 0.28;
+        const screen = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.1), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        screen.position.y = 0.8;
+        const display = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.72), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        display.position.set(0, 0.8, 0.055);
+        group.add(base, stand, screen, display);
+      } else if (type === 'server') {
+        const rack = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 1.9, 1.1),
+          new THREE.MeshStandardMaterial({ color: 0x4f46e5, metalness: 0.5, roughness: 0.3 })
+        );
+        rack.position.y = 0.95;
+        rack.castShadow = true;
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+        led.position.set(0, 1.5, 0.54);
+        group.add(rack, led);
+      }
+      return group;
+    }
+
+    function addDevice(type, x = 0, z = 0) {
+      state.counters[type]++;
+      const id = `${type}_${Date.now()}_${state.counters[type]}`;
+      const prefix = { router: 'Router', switch: 'Switch', pc: 'PC', server: 'Server' }[type];
+      const name = `${prefix}${state.counters[type]}`;
+
+      const mesh = buildDeviceMesh(type);
+      mesh.position.set(x, 0, z);
+      mesh.userData.deviceId = id;
+      scene.add(mesh);
+
+      const labelEl = document.createElement('div');
+      labelEl.className = 'dev-label';
+      labelEl.textContent = name;
+      container.appendChild(labelEl);
+
+      const ports = {};
+      if (type === 'router') ['Gig0/0', 'Gig0/1', 'Gig0/2'].forEach(p => ports[p] = null);
+      else if (type === 'switch') ['Fa0/1', 'Fa0/2', 'Fa0/3', 'Fa0/4', 'Fa0/5', 'Fa0/6', 'Fa0/7', 'Fa0/8'].forEach(p => ports[p] = null);
+      else ports['Eth0'] = null;
+
+      const dev = {
+        id, type, name,
+        role: { router: 'Cisco 2911 Router', switch: 'Cisco 2960 Switch', pc: 'End Host Workstation', server: 'DNS / DHCP / HTTP Server' }[type],
+        mesh, labelEl, ports,
+        ipMode: 'static', ip: '', mask: '255.255.255.0', gateway: '', dns: '',
+        interfaces: type === 'router' ? {
+          'Gig0/0': { ip: '', mask: '255.255.255.0', up: true },
+          'Gig0/1': { ip: '', mask: '255.255.255.0', up: true },
+          'Gig0/2': { ip: '', mask: '255.255.255.0', up: false }
+        } : null,
+        nameServer: '',
+        dnsRecords: type === 'server' ? {} : null,
+        htmlContent: type === 'server' ? '<h2>Server Baru Aktif</h2><p>Edit konten HTML di tab DNS & Web.</p>' : '',
+        cliLog: `${name} IOS Bootstrap v15.1\nKetik 'help' untuk melihat perintah.\n\n`
+      };
+
+      state.devices[id] = dev;
+      return dev;
+    }
+
+    // ================= SISTEM KABEL & KONEKSI =================
+    function getFirstFreePort(dev) {
+      return Object.keys(dev.ports).find(p => !dev.ports[p]) || null;
+    }
+
+    function connectDevices(idA, portA, idB, portB) {
+      const devA = state.devices[idA], devB = state.devices[idB];
+      if (!devA || !devB || idA === idB) return false;
+      if (devA.ports[portA] || devB.ports[portB]) return false;
+
+      const linkId = `link_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const p1 = devA.mesh.position.clone().setY(0.25);
+      const p2 = devB.mesh.position.clone().setY(0.25);
+      const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+      const mat = new THREE.LineBasicMaterial({ color: 0x34d399 });
+      const line = new THREE.Line(geo, mat);
+      scene.add(line);
+
+      devA.ports[portA] = linkId;
+      devB.ports[portB] = linkId;
+      state.links.push({ id: linkId, a: idA, portA, b: idB, portB, line });
+      return true;
+    }
+
+    function handleCableClick(devId) {
+      const dev = state.devices[devId];
+      if (!dev) return;
+      const freePort = getFirstFreePort(dev);
+      if (!freePort) { showToast(`${dev.name}: Semua port penuh!`); return; }
+
+      if (!state.pendingCable) {
+        state.pendingCable = { devId, port: freePort };
+        showToast(`Pilih perangkat tujuan dari ${dev.name} (${freePort})...`);
+      } else {
+        if (state.pendingCable.devId === devId) {
+          state.pendingCable = null;
+          showToast('Pemasangan kabel dibatalkan.');
+          return;
+        }
+        const ok = connectDevices(state.pendingCable.devId, state.pendingCable.port, devId, freePort);
+        showToast(ok ? `Terhubung ke ${dev.name} (${freePort})` : 'Gagal menghubungkan kabel.');
+        state.pendingCable = null;
+        setToolMode('select');
+      }
+    }
+
+    function removeLink(linkId) {
+      const idx = state.links.findIndex(l => l.id === linkId);
+      if (idx === -1) return;
+      const l = state.links[idx];
+      if (state.devices[l.a]) state.devices[l.a].ports[l.portA] = null;
+      if (state.devices[l.b]) state.devices[l.b].ports[l.portB] = null;
+      scene.remove(l.line);
+      state.links.splice(idx, 1);
+      renderInspector();
+      showToast('Kabel diputuskan.');
+    }
+
+    function clearTopology() {
+      closeInspector();
+      state.links.forEach(l => scene.remove(l.line));
+      Object.values(state.devices).forEach(d => {
+        scene.remove(d.mesh);
+        if (d.labelEl) d.labelEl.remove();
+      });
+      state.devices = {};
+      state.links = [];
+      state.counters = { router: 0, switch: 0, pc: 0, server: 0 };
+      showToast('Area kerja dikosongkan. Silakan tambah perangkat manual!');
+    }
+
+    // ================= ENGINE ROUTING, DNS, DHCP & ANIMASI PAKET =================
+    function getNeighbors(devId) {
+      const res = [];
+      state.links.forEach(l => {
+        if (l.a === devId) res.push({ id: l.b, myPort: l.portA, otherPort: l.portB });
+        else if (l.b === devId) res.push({ id: l.a, myPort: l.portB, otherPort: l.portA });
+      });
+      return res;
+    }
+
+    function resolveDomain(sourceDev, query) {
+      const clean = query.replace(/^https?:\/\//i, '').replace(/^:\/\//, '').split('/')[0].trim().toLowerCase();
+      if (ipToInt(clean) !== null) return { ok: true, ip: clean };
+
+      const dnsIp = sourceDev.type === 'router' ? sourceDev.nameServer : sourceDev.dns;
+      if (!dnsIp) return { ok: false, reason: 'DNS Server belum dikonfigurasi pada perangkat ini.' };
+
+      const dnsServer = Object.values(state.devices).find(d => d.type === 'server' && d.ip === dnsIp);
+      if (!dnsServer) return { ok: false, reason: `DNS Server (${dnsIp}) tidak ditemukan di jaringan.` };
+
+      const targetIp = dnsServer.dnsRecords ? dnsServer.dnsRecords[clean] : null;
+      if (!targetIp) return { ok: false, reason: `Domain '${clean}' belum terdaftar di DNS Server.` };
+      return { ok: true, ip: targetIp };
+    }
+
+    function traceRoutePath(srcDev, targetIp) {
+      const visited = new Set();
+      const queue = [[srcDev.id]];
+      while (queue.length > 0) {
+        const path = queue.shift();
+        const currId = path[path.length - 1];
+        if (visited.has(currId)) continue;
+        visited.add(currId);
+
+        const curr = state.devices[currId];
+        if (!curr) continue;
+
+        const matchHost = (curr.type === 'pc' || curr.type === 'server') && curr.ip === targetIp;
+        const matchRouter = curr.type === 'router' && Object.values(curr.interfaces || {}).some(i => i.up && i.ip === targetIp);
+        if (matchHost || matchRouter) {
+          return { ok: true, path: path.map(id => state.devices[id].mesh.position.clone().setY(0.5)) };
+        }
+
+        if (curr.type === 'switch' || curr.type === 'router' || currId === srcDev.id) {
+          getNeighbors(currId).forEach(n => {
+            if (curr.type === 'router' && curr.interfaces[n.myPort] && !curr.interfaces[n.myPort].up) return;
+            if (!visited.has(n.id)) queue.push([...path, n.id]);
+          });
+        }
+      }
+      return { ok: false, reason: `Tidak ada jalur fisik/logis ke ${targetIp}` };
+    }
+
+    function requestDhcp(pcDev) {
+      const srv = Object.values(state.devices).find(d => d.type === 'server' && d.ip);
+      if (!srv) return { ok: false, reason: 'Tidak ada Server aktif di jaringan.' };
+      const tr = traceRoutePath(pcDev, srv.ip);
+      if (!tr.ok) return { ok: false, reason: 'Server DHCP tidak terjangkau.' };
+      const prefix = srv.ip.split('.').slice(0, 3).join('.');
+      const hostNum = 50 + Math.floor(Math.random() * 150);
+      pcDev.ip = `${prefix}.${hostNum}`;
+      pcDev.mask = srv.mask || '255.255.255.0';
+      pcDev.gateway = srv.gateway || `${prefix}.1`;
+      pcDev.dns = srv.ip;
+      return { ok: true, path: tr.path };
+    }
+
+    function animatePacket(points, colorHex = 0x38bdf8) {
+      if (!points || points.length < 2) return;
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 16, 16),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      mesh.position.copy(points[0]);
+      scene.add(mesh);
+      state.packets.push({ mesh, path: points, seg: 0, progress: 0 });
+    }
+
+    // ================= PANEL INSPEKTOR KANAN =================
+    let currentTab = 'config';
+    function openInspector(devId) {
+      state.selectedId = devId; const dev = state.devices[devId]; if (!dev) return;
+      document.getElementById('inspector-panel').style.display = 'flex';
+      document.getElementById('insp-title').textContent = dev.name;
+      document.getElementById('insp-sub').textContent = dev.role;
+      currentTab = dev.type === 'pc' ? 'browser' : (dev.type === 'server' ? 'services' : 'cli');
+      renderInspector();
+    }
+    function closeInspector() { state.selectedId = null; document.getElementById('inspector-panel').style.display = 'none'; }
+    function setInspTab(tab) { currentTab = tab; renderInspector(); }
+
+    function renderInspector() {
+      const dev = state.devices[state.selectedId]; if (!dev) return;
+      const tabsEl = document.getElementById('insp-tabs'), bodyEl = document.getElementById('insp-body');
+      let tabs = [];
+      if (dev.type === 'router') tabs = [{ id: 'cli', label: '?? Cisco CLI' }, { id: 'config', label: '?? Interfaces' }, { id: 'links', label: '?? Kabel' }];
+      else if (dev.type === 'switch') tabs = [{ id: 'cli', label: '?? Switch CLI' }, { id: 'links', label: '?? Kabel' }];
+      else if (dev.type === 'pc') tabs = [{ id: 'browser', label: '?? Browser' }, { id: 'cmd', label: '?? CMD' }, { id: 'config', label: '?? IP Config' }, { id: 'links', label: '?? Kabel' }];
+      else if (dev.type === 'server') tabs = [{ id: 'services', label: '?? DNS & Web' }, { id: 'config', label: '?? IP Config' }, { id: 'links', label: '?? Kabel' }];
+
+      if (!tabs.some(t => t.id === currentTab)) currentTab = tabs[0].id;
+      tabsEl.innerHTML = tabs.map(t => `<div class="insp-tab ${t.id === currentTab ? 'active' : ''}" onclick="setInspTab('${t.id}')">${t.label}</div>`).join('');
+
+      if (currentTab === 'cli') {
+        bodyEl.innerHTML = `<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Perintah: <b>show ip route</b>, <b>ping kelompoktelu.com</b>, <b>conf t</b>, <b>help</b></div>
+          <div class="cli-box" id="cli-output">${escapeHtml(dev.cliLog)}</div>
+          <div class="cli-input-row"><input id="cli-input" placeholder="Ketik Cisco CLI..." onkeydown="if(event.key==='Enter') runCliInput()" /><button class="btn active" onclick="runCliInput()">Kirim</button></div>
+          <div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn" onclick="quickCli('show ip route')">sh ip route</button>
+            <button class="btn" onclick="quickCli('show ip interface brief')">sh ip int br</button>
+            <button class="btn" onclick="quickCli('ping kelompoktelu.com')">ping domain</button>
+          </div>`;
+        const box = document.getElementById('cli-output'); box.scrollTop = box.scrollHeight;
+      } else if (currentTab === 'browser') {
+        const lastUrl = dev._lastUrl || 'http://kelompoktelu.com';
+        const lastHtml = dev._lastHtml || `<div style="text-align:center;color:#64748b;padding:28px 10px;"><b>Cisco Web Browser</b><br/><br/>Ketik URL (misal: <b>http://kelompoktelu.com</b>) lalu klik <b>Go</b>.</div>`;
+        bodyEl.innerHTML = `<div class="browser-bar"><input class="field-input" id="pc-url-input" value="${escapeHtml(lastUrl)}" onkeydown="if(event.key==='Enter') browseFromPc()" /><button class="btn active" onclick="browseFromPc()">Go</button></div>
+          <div class="browser-viewport">${lastHtml}</div>`;
+      } else if (currentTab === 'cmd') {
+        dev._cmdLog = dev._cmdLog || `PC Command Line 1.0\nC:\\> Ketik: ipconfig, ipconfig /renew, nslookup kelompoktelu.com, ping kelompoktelu.com\n\n`;
+        bodyEl.innerHTML = `<div class="cli-box" id="pc-cmd-out">${escapeHtml(dev._cmdLog)}</div>
+          <div class="cli-input-row"><input id="pc-cmd-in" placeholder="ping kelompoktelu.com" onkeydown="if(event.key==='Enter') runPcCmd()" /><button class="btn active" onclick="runPcCmd()">Run</button></div>
+          <div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn" onclick="quickPcCmd('ipconfig')">ipconfig</button>
+            <button class="btn" onclick="quickPcCmd('nslookup kelompoktelu.com')">nslookup</button>
+            <button class="btn" onclick="quickPcCmd('ping kelompoktelu.com')">ping domain</button>
+          </div>`;
+        const box = document.getElementById('pc-cmd-out'); box.scrollTop = box.scrollHeight;
+      } else if (currentTab === 'config') {
+        if (dev.type === 'pc' || dev.type === 'server') {
+          bodyEl.innerHTML = `<div class="field-group"><label>Nama Perangkat</label><input class="field-input" id="cfg-name" value="${escapeHtml(dev.name)}" /></div>
+            ${dev.type === 'pc' ? `<div class="field-group"><label>Mode IP</label><select class="field-select" id="cfg-mode" onchange="togglePcIpMode(this.value)"><option value="dhcp" ${dev.ipMode==='dhcp'?'selected':''}>DHCP</option><option value="static" ${dev.ipMode==='static'?'selected':''}>Static</option></select></div>` : ''}
+            <div class="field-group"><label>IPv4 Address</label><input class="field-input" id="cfg-ip" value="${escapeHtml(dev.ip)}" placeholder="192.168.1.20" /></div>
+            <div class="field-group"><label>Subnet Mask</label><input class="field-input" id="cfg-mask" value="${escapeHtml(dev.mask)}" /></div>
+            <div class="field-group"><label>Default Gateway</label><input class="field-input" id="cfg-gw" value="${escapeHtml(dev.gateway)}" placeholder="192.168.1.1" /></div>
+            <div class="field-group"><label>DNS Server</label><input class="field-input" id="cfg-dns" value="${escapeHtml(dev.dns)}" placeholder="192.168.10.2" /></div>
+            <button class="btn active" style="width:100%;justify-content:center;" onclick="saveDeviceIpConfig()">?? Simpan Konfigurasi IP</button>`;
+        } else if (dev.type === 'router') {
+          const ifRows = Object.entries(dev.interfaces).map(([pName, info]) => `<div style="background:#0f172a;padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #1e293b;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;"><b style="color:#38bdf8;">${pName}</b><label style="font-size:11px;"><input type="checkbox" id="if-up-${pName}" ${info.up?'checked':''}/> ON</label></div>
+            <div style="display:flex;gap:6px;"><input class="field-input" id="if-ip-${pName}" value="${escapeHtml(info.ip)}" placeholder="IP Address" /><input class="field-input" id="if-mask-${pName}" value="${escapeHtml(info.mask)}" /></div></div>`).join('');
+          bodyEl.innerHTML = `<div class="field-group"><label>Hostname</label><input class="field-input" id="cfg-name" value="${escapeHtml(dev.name)}" /></div>
+            <div class="field-group"><label>DNS Name-Server</label><input class="field-input" id="cfg-r-dns" value="${escapeHtml(dev.nameServer)}" /></div>${ifRows}
+            <button class="btn active" style="width:100%;justify-content:center;" onclick="saveRouterInterfaces()">?? Terapkan Router</button>`;
+        }
+      } else if (currentTab === 'services') {
+        const recList = Object.entries(dev.dnsRecords || {}).map(([dom, ip]) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 8px;border-radius:6px;margin-bottom:4px;">
+          <span><b>${escapeHtml(dom)}</b> ? <span style="color:#34d399;">${escapeHtml(ip)}</span></span><button class="btn btn-danger" style="padding:2px 6px;" onclick="deleteDnsRecord('${escapeHtml(dom)}')">?</button></div>`).join('') || '<div style="color:#64748b;font-size:11px;">Belum ada A-Record.</div>';
+        bodyEl.innerHTML = `<div style="font-weight:700;color:#38bdf8;margin-bottom:6px;">?? DNS Server (A-Records)</div>${recList}
+          <div style="display:flex;gap:5px;margin:8px 0 14px;"><input class="field-input" id="new-dns-dom" placeholder="domainbaru.com" /><input class="field-input" id="new-dns-ip" placeholder="192.168.10.2" /><button class="btn active" onclick="addDnsRecord()">+ Add</button></div>
+          <div style="font-weight:700;color:#a855f7;margin-bottom:6px;">?? HTTP Web Server (index.html)</div>
+          <textarea class="field-textarea" id="srv-html-edit" rows="6">${escapeHtml(dev.htmlContent || '')}</textarea>
+          <button class="btn active" style="width:100%;justify-content:center;margin-top:6px;" onclick="saveServerHtml()">?? Simpan Halaman Web</button>`;
+      } else if (currentTab === 'links') {
+        const devLinks = state.links.filter(l => l.a === dev.id || l.b === dev.id);
+        const listHtml = devLinks.map(l => {
+          const otherId = l.a === dev.id ? l.b : l.a, myP = l.a === dev.id ? l.portA : l.portB, otherP = l.a === dev.id ? l.portB : l.portA;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 8px;border-radius:6px;margin-bottom:4px;">
+            <span><b>${myP}</b> ? ${state.devices[otherId]?.name} (${otherP})</span><button class="btn btn-danger" style="padding:2px 6px;" onclick="removeLink('${l.id}')">Putus</button></div>`;
+        }).join('') || '<div style="color:#64748b;">Tidak ada kabel terhubung.</div>';
+        bodyEl.innerHTML = `<div style="margin-bottom:8px;color:#94a3b8;font-size:11.5px;">Port: ${Object.keys(dev.ports).map(p => `<span class="port-badge">${p}: ${dev.ports[p]?'Terhubung':'Kosong'}</span>`).join(' ')}</div>
+          ${listHtml}<button class="btn active" style="width:100%;justify-content:center;margin-top:8px;" onclick="setToolMode('cable');closeInspector();">+ Tambah Kabel Baru</button>`;
+      }
+    }
+
+    // ================= HANDLER CLI, BROWSER & CMD =================
+    function quickCli(cmd) { const inp = document.getElementById('cli-input'); if (inp) { inp.value = cmd; runCliInput(); } }
+    function runCliInput() {
+      const dev = state.devices[state.selectedId], inp = document.getElementById('cli-input');
+      if (!dev || !inp || !inp.value.trim()) return;
+      const cmd = inp.value.trim();
+      dev.cliLog += `${dev.name}> ${cmd}\n`;
+      if (cmd === 'help') {
+        dev.cliLog += `Perintah: show ip route, show ip interface brief, ping <target>, conf t\n`;
+      } else if (cmd === 'show ip interface brief') {
+        if (dev.interfaces) Object.entries(dev.interfaces).forEach(([p, i]) => { dev.cliLog += `${p.padEnd(10)} ${(i.ip || 'unassigned').padEnd(16)} ${i.up ? 'up' : 'down'}\n`; });
+        else dev.cliLog += `Switch Layer 2 aktif.\n`;
+      } else if (cmd === 'show ip route') {
+        if (dev.interfaces) Object.entries(dev.interfaces).forEach(([p, i]) => { if (i.ip && i.up) dev.cliLog += `C    ${i.ip}/24 is directly connected, ${p}\n`; });
+      } else if (cmd.startsWith('ping ')) {
+        const res = resolveDomain(dev, cmd.slice(5).trim());
+        if (!res.ok) dev.cliLog += `Ping gagal: ${res.reason}\n`;
+        else {
+          const tr = traceRoutePath(dev, res.ip);
+          if (tr.ok) { animatePacket(tr.path, 0x38bdf8); dev.cliLog += `Sending 5 ICMP Echos to ${res.ip}: !!!!! (100%)\n`; }
+          else dev.cliLog += `Request timed out: ${tr.reason}\n`;
+        }
+      } else if (cmd === 'conf t') {
+        dev.cliLog += `Gunakan tab Interfaces untuk mengatur IP Router secara visual.\n`;
+      } else dev.cliLog += `% Invalid input.\n`;
+      dev.cliLog += `\n`;
+      renderInspector();
+    }
+
+    function browseFromPc() {
+      const dev = state.devices[state.selectedId], urlInp = document.getElementById('pc-url-input');
+      if (!dev || !urlInp) return;
+      const url = urlInp.value.trim(); dev._lastUrl = url;
+      const res = resolveDomain(dev, url);
+      if (!res.ok) { dev._lastHtml = `<div style="color:#dc2626;padding:12px;"><b>ERR_NAME_NOT_RESOLVED</b><br/>${res.reason}</div>`; renderInspector(); return; }
+      const tr = traceRoutePath(dev, res.ip);
+      if (!tr.ok) { dev._lastHtml = `<div style="color:#dc2626;padding:12px;"><b>ERR_CONNECTION_TIMED_OUT</b><br/>${tr.reason}</div>`; renderInspector(); return; }
+      animatePacket(tr.path, 0xa855f7);
+      const srv = Object.values(state.devices).find(d => d.type === 'server' && d.ip === res.ip);
+      dev._lastHtml = srv ? srv.htmlContent : `<div style="color:#dc2626;padding:12px;"><b>404 Not Found</b><br/>Host ${res.ip} bukan Web Server.</div>`;
+      renderInspector();
+    }
+
+    function quickPcCmd(cmd) { const inp = document.getElementById('pc-cmd-in'); if (inp) { inp.value = cmd; runPcCmd(); } }
+    function runPcCmd() {
+      const dev = state.devices[state.selectedId], inp = document.getElementById('pc-cmd-in');
+      if (!dev || !inp || !inp.value.trim()) return;
+      const cmd = inp.value.trim(); dev._cmdLog += `C:\\> ${cmd}\n`;
+      if (cmd === 'ipconfig') dev._cmdLog += `IPv4: ${dev.ip || '0.0.0.0'} | Mask: ${dev.mask} | GW: ${dev.gateway || '-'} | DNS: ${dev.dns || '-'}\n`;
+      else if (cmd === 'ipconfig /renew') {
+        const d = requestDhcp(dev);
+        if (d.ok) { animatePacket(d.path, 0x34d399); dev._cmdLog += `DHCP Sukses! IP: ${dev.ip}\n`; } else dev._cmdLog += `DHCP Gagal: ${d.reason}\n`;
+      } else if (cmd.startsWith('nslookup ')) {
+        const r = resolveDomain(dev, cmd.slice(9).trim());
+        dev._cmdLog += r.ok ? `Address: ${r.ip}\n` : `DNS Error: ${r.reason}\n`;
+      } else if (cmd.startsWith('ping ')) {
+        const r = resolveDomain(dev, cmd.slice(5).trim());
+        if (!r.ok) dev._cmdLog += `Host tidak ditemukan: ${r.reason}\n`;
+        else {
+          const tr = traceRoutePath(dev, r.ip);
+          if (tr.ok) { animatePacket(tr.path, 0x38bdf8); dev._cmdLog += `Reply from ${r.ip}: bytes=32 time<1ms TTL=128\n`; }
+          else dev._cmdLog += `Destination unreachable: ${tr.reason}\n`;
+        }
+      } else dev._cmdLog += `Perintah tidak dikenali.\n`;
+      dev._cmdLog += `\n`;
+      renderInspector();
+    }
+
+    // ================= HANDLER SIMPAN KONFIGURASI =================
+    function togglePcIpMode(mode) {
+      const dev = state.devices[state.selectedId]; if (!dev) return;
+      dev.ipMode = mode;
+      if (mode === 'dhcp') {
+        const d = requestDhcp(dev);
+        if (d.ok) { animatePacket(d.path, 0x34d399); showToast(`DHCP IP: ${dev.ip}`); } else showToast(d.reason);
+      }
+      renderInspector();
+    }
+
+    function saveDeviceIpConfig() {
+      const dev = state.devices[state.selectedId]; if (!dev) return;
+      dev.name = document.getElementById('cfg-name').value.trim() || dev.name;
+      dev.ip = document.getElementById('cfg-ip').value.trim();
+      dev.mask = document.getElementById('cfg-mask').value.trim();
+      dev.gateway = document.getElementById('cfg-gw').value.trim();
+      dev.dns = document.getElementById('cfg-dns').value.trim();
+      if (dev.labelEl) dev.labelEl.textContent = dev.name;
+      document.getElementById('insp-title').textContent = dev.name;
+      showToast('Konfigurasi IP disimpan!');
+    }
+
+    function saveRouterInterfaces() {
+      const dev = state.devices[state.selectedId]; if (!dev || dev.type !== 'router') return;
+      dev.name = document.getElementById('cfg-name').value.trim() || dev.name;
+      dev.nameServer = document.getElementById('cfg-r-dns').value.trim();
+      Object.keys(dev.interfaces).forEach(p => {
+        dev.interfaces[p].up = document.getElementById(`if-up-${p}`).checked;
+        dev.interfaces[p].ip = document.getElementById(`if-ip-${p}`).value.trim();
+        dev.interfaces[p].mask = document.getElementById(`if-mask-${p}`).value.trim();
+      });
+      if (dev.labelEl) dev.labelEl.textContent = dev.name;
+      document.getElementById('insp-title').textContent = dev.name;
+      showToast('Konfigurasi Router diterapkan!');
+    }
+
+    function addDnsRecord() {
+      const dev = state.devices[state.selectedId];
+      const dom = document.getElementById('new-dns-dom').value.trim().toLowerCase();
+      const ip = document.getElementById('new-dns-ip').value.trim();
+      if (!dev || !dom || !ip) return;
+      dev.dnsRecords[dom] = ip;
+      renderInspector();
+      showToast(`A-Record ${dom} ditambahkan.`);
+    }
+
+    function deleteDnsRecord(dom) {
+      const dev = state.devices[state.selectedId];
+      if (dev && dev.dnsRecords) { delete dev.dnsRecords[dom]; renderInspector(); }
+    }
+
+    function saveServerHtml() {
+      const dev = state.devices[state.selectedId], txt = document.getElementById('srv-html-edit');
+      if (dev && txt) { dev.htmlContent = txt.value; showToast('Konten Web Server disimpan!'); }
+    }
+
+    function setToolMode(mode) {
+      state.toolMode = mode;
+      state.pendingCable = null;
+      document.getElementById('tool-select').classList.toggle('active', mode === 'select');
+      document.getElementById('tool-cable').classList.toggle('active', mode === 'cable');
+      showToast(`Mode: ${mode === 'cable' ? 'Pasang Kabel (Klik 2 Perangkat)' : 'Pilih / Inspeksi'}`);
+    }
+
+    // ================= RAYCASTER KLIK 3D =================
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const meshes = Object.values(state.devices).map(d => d.mesh);
+      const hits = raycaster.intersectObjects(meshes, true);
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.deviceId) obj = obj.parent;
+        if (obj && obj.userData.deviceId) {
+          if (state.toolMode === 'cable') handleCableClick(obj.userData.deviceId);
+          else openInspector(obj.userData.deviceId);
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ================= TOPOLOGI & KONFIGURASI JADI (SIAP AKSES DNS) =================
+    let guideBoxEl = null;
+    function loadPresetTopology() {
+      clearTopology();
+
+      // Susunan mengikuti diagram referensi: 4 router backbone, 5 switch akses,
+      // 12 PC klien, serta 2 server (Web dan DNS).
+      const routers = [
+        addDevice('router', -9, -4),
+        addDevice('router', -3, -4),
+        addDevice('router',  3, -4),
+        addDevice('router',  9, -4)
+      ];
+      const switches = [
+        addDevice('switch', -12, 0),
+        addDevice('switch', -6, 0),
+        addDevice('switch',  0, 0),
+        addDevice('switch',  6, 0),
+        addDevice('switch', 12, 0)
+      ];
+      const pcGroups = [
+        [-13, -11, -9],
+        [-7, -5, -3],
+        [-1, 1, 3],
+        [5, 7, 9]
+      ];
+      const pcNames = ['PC12','PC13','PC14','PC1','PC2','PC3','PC6','PC7','PC8','PC9','PC10','PC11'];
+      const pcs = [];
+      pcGroups.forEach((xs, gi) => xs.forEach((x, j) => {
+        const pc = addDevice('pc', x, 5.3);
+        pc.name = pcNames[gi * 3 + j];
+        pc.labelEl.textContent = pc.name;
+        pcs.push(pc);
+      }));
+      const web = addDevice('server', -15, 4.2);
+      const dns = addDevice('server', -11.5, 4.2);
+      web.name = 'Web Server'; web.labelEl.textContent = web.name;
+      dns.name = 'DNS Server'; dns.labelEl.textContent = dns.name;
+
+      routers.forEach((r, i) => {
+        r.name = `Router${i}`;
+        r.labelEl.textContent = r.name;
+      });
+      switches.forEach((sw, i) => {
+        sw.name = `Switch${i}`;
+        sw.labelEl.textContent = sw.name;
+      });
+
+      // Backbone dan akses LAN mengikuti tabel IP serta CLI pada PPT Kelompok 3.
+      const backbone = [
+        [routers[0], 'Gig0/1', routers[1], 'Gig0/1', 0x34d399], // BGP 10.10.10.0/30
+        [routers[1], 'Gig0/2', routers[2], 'Gig0/2', 0x3b82f6], // OSPF 20.20.20.0/30
+        [routers[2], 'Gig0/1', routers[3], 'Gig0/2', 0xf59e0b]  // Static 30.30.30.0/30
+      ];
+      backbone.forEach(([a, pa, b, pb, color]) => {
+        if (connectDevices(a.id, pa, b.id, pb)) state.links[state.links.length - 1].line.material.color.setHex(color);
+      });
+
+      // Switch0 = server; Switch1 = PC1-3; Switch2 = PC6-8;
+      // Switch3 = PC9-11; Switch4 = PC12-14 (sesuai tabel PPT).
+      const access = [
+        [0,0,'Gig0/0'], [0,4,'Gig0/2'], [1,1,'Gig0/0'],
+        [3,2,'Gig0/1'], [3,3,'Gig0/0']
+      ];
+      access.forEach(([ri, si, port]) => connectDevices(routers[ri].id, port, switches[si].id, 'Fa0/1'));
+
+      const swForGroup = [4,1,2,3];
+      pcGroups.forEach((_, gi) => {
+        const sw = switches[swForGroup[gi]];
+        for (let j = 0; j < 3; j++) connectDevices(sw.id, `Fa0/${j + 2}`, pcs[gi * 3 + j].id, 'Eth0');
+      });
+      connectDevices(switches[0].id, 'Fa0/2', web.id, 'Eth0');
+      connectDevices(switches[0].id, 'Fa0/3', dns.id, 'Eth0');
+
+      const mask24 = '255.255.255.0', mask30 = '255.255.255.252';
+      // Server sesuai PPT: Web .2 dan DNS .3, gateway .1.
+      Object.assign(web, { ipMode:'static', ip:'192.168.10.2', mask:mask24, gateway:'192.168.10.1', dns:'192.168.10.3' });
+      Object.assign(dns, { ipMode:'static', ip:'192.168.10.3', mask:mask24, gateway:'192.168.10.1', dns:'192.168.10.3' });
+      dns.dnsRecords = { 'www.kelompoktelu.com':'192.168.10.2' };
+      web.htmlContent = `<div style="font-family:sans-serif;padding:14px;text-align:center;color:#0f172a"><h3>WEB SERVER KELOMPOK 3</h3><p>SMK Al-Kautsar Purwokerto</p><p>www.kelompoktelu.com</p><p>HTTP / HTTPS aktif</p></div>`;
+      dns.htmlContent = '';
+
+      // Alamat interface router persis seperti tabel PPT.
+      const setIf = (r, pName, ip, mask=mask24, up=true) => Object.assign(r.interfaces[pName], {ip, mask, up});
+      setIf(routers[0], 'Gig0/0', '192.168.10.1', mask24, true);
+      setIf(routers[0], 'Gig0/1', '10.10.10.1', mask30, true);
+      setIf(routers[0], 'Gig0/2', '192.168.20.1', mask24, true);
+      routers[0].nameServer='192.168.10.3';
+      setIf(routers[1], 'Gig0/0', '192.168.30.1', mask24, true);
+      setIf(routers[1], 'Gig0/1', '10.10.10.2', mask30, true);
+      setIf(routers[1], 'Gig0/2', '20.20.20.1', mask30, true);
+      routers[1].nameServer='192.168.10.3';
+      setIf(routers[2], 'Gig0/0', '', mask24, false);
+      setIf(routers[2], 'Gig0/1', '30.30.30.1', mask30, true);
+      setIf(routers[2], 'Gig0/2', '20.20.20.2', mask30, true);
+      routers[2].nameServer='192.168.10.3';
+      setIf(routers[3], 'Gig0/0', '192.168.50.1', mask24, true);
+      setIf(routers[3], 'Gig0/1', '192.168.40.1', mask24, true);
+      setIf(routers[3], 'Gig0/2', '30.30.30.2', mask30, true);
+      routers[3].nameServer='192.168.10.3';
+
+      // DHCP pool dan konfigurasi routing dari PPT dimuat ke tab Cisco CLI.
+      routers[0].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router0\nRouter0(config)# interface Gig0/0\n ip address 192.168.10.1 255.255.255.0\n no shutdown\n exit\nRouter0(config)# interface Gig0/2\n ip address 192.168.20.1 255.255.255.0\n no shutdown\n exit\nRouter0(config)# interface Gig0/1\n ip address 10.10.10.1 255.255.255.252\n no shutdown\n exit\nRouter0(config)# ip dhcp excluded-address 192.168.20.1\nRouter0(config)# ip dhcp pool lan1\n network 192.168.20.0 255.255.255.0\n default-router 192.168.20.1\n dns-server 192.168.10.3\n exit\nRouter0(config)# router bgp 100\n neighbor 10.10.10.2 remote-as 200\n network 192.168.10.0 mask 255.255.255.0\n network 192.168.20.0 mask 255.255.255.0\n network 10.10.10.0 mask 255.255.255.252\n end\nRouter0# write memory\n`;
+      routers[1].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router1\nRouter1(config)# interface Gig0/1\n ip address 10.10.10.2 255.255.255.252\n no shutdown\n exit\nRouter1(config)# interface Gig0/0\n ip address 192.168.30.1 255.255.255.0\n no shutdown\n exit\nRouter1(config)# interface Gig0/2\n ip address 20.20.20.1 255.255.255.252\n no shutdown\n exit\nRouter1(config)# ip dhcp excluded-address 192.168.30.1\nRouter1(config)# ip dhcp pool lan2\n network 192.168.30.0 255.255.255.0\n default-router 192.168.30.1\n dns-server 192.168.10.3\n exit\nRouter1(config)# router bgp 200\n neighbor 10.10.10.1 remote-as 100\n network 192.168.30.0 mask 255.255.255.0\n redistribute connected\n redistribute ospf 1 match internal external 1 external 2\n exit\nRouter1(config)# router ospf 1\n network 20.20.20.0 0.0.0.3 area 0\n network 192.168.30.0 0.0.0.255 area 0\n redistribute bgp 200 subnets\n end\nRouter1# write memory\n`;
+      routers[2].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router2\nRouter2(config)# interface Gig0/2\n ip address 20.20.20.2 255.255.255.252\n no shutdown\n exit\nRouter2(config)# interface Gig0/1\n ip address 30.30.30.1 255.255.255.252\n no shutdown\n exit\nRouter2(config)# ip route 192.168.40.0 255.255.255.0 30.30.30.2\nRouter2(config)# ip route 192.168.50.0 255.255.255.0 30.30.30.2\nRouter2(config)# router ospf 1\n network 20.20.20.0 0.0.0.3 area 0\n network 30.30.30.0 0.0.0.3 area 0\n redistribute static subnets\n end\nRouter2# write memory\n`;
+      routers[3].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router3\nRouter3(config)# interface Gig0/2\n ip address 30.30.30.2 255.255.255.252\n no shutdown\n exit\nRouter3(config)# interface Gig0/1\n ip address 192.168.40.1 255.255.255.0\n no shutdown\n exit\nRouter3(config)# interface Gig0/0\n ip address 192.168.50.1 255.255.255.0\n no shutdown\n exit\nRouter3(config)# ip route 0.0.0.0 0.0.0.0 30.30.30.1\nRouter3# copy running-config startup-config\nRouter3# show ip route\n`;
+
+      // Lease contoh untuk klien DHCP dan alamat statis pada LAN Router3.
+      // Rentang DHCP tidak dirinci per-host di PPT; .2-.4 dipakai sebagai lease simulasi.
+      const leaseSets = [
+        {start:0, net:'192.168.20.', gw:'192.168.20.1', dns:'192.168.10.3', mode:'dhcp'},
+        {start:3, net:'192.168.30.', gw:'192.168.30.1', dns:'192.168.10.3', mode:'dhcp'},
+        {start:6, net:'192.168.40.', gw:'192.168.40.1', dns:'192.168.10.3', mode:'static'},
+        {start:9, net:'192.168.50.', gw:'192.168.50.1', dns:'192.168.10.3', mode:'static'}
+      ];
+      leaseSets.forEach(g => {
+        for (let j=0;j<3;j++) {
+          const pc=pcs[g.start+j];
+          Object.assign(pc, {ipMode:g.mode, ip:g.net+(j+2), mask:mask24, gateway:g.gw, dns:g.dns});
+        }
+      });
+      pcs[0].ipMode = pcs[0].ipMode; // DHCP group PC12-PC14
+
+      // Label port aktif dan identitas layanan.
+      switches.forEach((sw, i) => { sw.role = ['Switch server','Switch LAN Router1 / PC1-PC3','Switch LAN Router3 / PC6-PC8','Switch LAN Router3 / PC9-PC11','Switch LAN Router0 / PC12-PC14'][i]; });
+      switches.forEach((sw, i) => { sw.cliLog = `${sw.name} • Pemetaan port sesuai topologi PPT\nFa0/1 : Uplink ke router\n${i===0 ? 'Fa0/2 : Web Server\nFa0/3 : DNS Server' : i===1 ? 'Fa0/2 : PC1\nFa0/3 : PC2\nFa0/4 : PC3' : i===2 ? 'Fa0/2 : PC6\nFa0/3 : PC7\nFa0/4 : PC8' : i===3 ? 'Fa0/2 : PC9\nFa0/3 : PC10\nFa0/4 : PC11' : 'Fa0/2 : PC12\nFa0/3 : PC13\nFa0/4 : PC14'}\nCatatan: PPT tidak mencantumkan perintah konfigurasi CLI switch.`; });
+
+      // Panel petunjuk seperti tampilan referensi.
+      if (!guideBoxEl) {
+        guideBoxEl = document.createElement('div');
+        guideBoxEl.style.cssText = 'position:absolute;bottom:14px;left:14px;max-width:560px;background:rgba(15,23,42,.92);border:1px solid #1e293b;border-radius:10px;padding:9px 12px;font-size:11px;color:#e2e8f0;z-index:25;backdrop-filter:blur(8px);';
+        container.appendChild(guideBoxEl);
+      }
+      guideBoxEl.style.display = 'block';
+      guideBoxEl.innerHTML = `<div style="display:flex;gap:12px;flex-wrap:wrap;line-height:1.6"><span><b style="color:#34d399">¦</b> Jalur BGP (10.10.10.0/30)</span><span><b style="color:#3b82f6">¦</b> Jalur OSPF (20.20.20.0/30)</span><span><b style="color:#f59e0b">¦</b> Jalur Static (30.30.30.0/30)</span><span><b style="color:#94a3b8">¦</b> Kabel Akses LAN</span></div>`;
+
+      // Kamera dibuat lebih lebar agar seluruh topologi terlihat saat pertama dibuka.
+      camera.position.set(0, 20, 28);
+      controls.target.set(0, 0, 0);
+      controls.update();
+      showToast('Topologi Kelompok 3 berhasil dimuat!');
+    }
+
+    loadPresetTopology();
+
+    // ================= RENDER LOOP =================
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      if (holoMonument && holoMonument.userData.orbitRing) holoMonument.userData.orbitRing.rotation.z += 0.008;
+      if (holoMonument && holoMonument.userData.baseRing) holoMonument.userData.baseRing.material.opacity = 0.72 + Math.sin(Date.now() * 0.002) * 0.22;
+
+      for (let i = state.packets.length - 1; i >= 0; i--) {
+        const p = state.packets[i];
+        p.progress += 0.035;
+        if (p.progress >= 1) {
+          p.progress = 0; p.seg++;
+          if (p.seg >= p.path.length - 1) { scene.remove(p.mesh); state.packets.splice(i, 1); continue; }
+        }
+        p.mesh.position.lerpVectors(p.path[p.seg], p.path[p.seg + 1], p.progress);
+      }
+
+      Object.values(state.devices).forEach(dev => {
+        const pos = dev.mesh.position.clone();
+        pos.y += 2.1;
+        pos.project(camera);
+        dev.labelEl.style.left = `${(pos.x * 0.5 + 0.5) * window.innerWidth}px`;
+        dev.labelEl.style.top = `${(-(pos.y * 0.5) + 0.5) * window.innerHeight}px`;
+      });
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</div>
+</body>
+</html>
