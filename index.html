@@ -862,14 +862,14 @@ buatKabel(posR2, posR3, 0xf59e0b, true, "Gig0/1 (.30.1)", "Gig0/2 (.30.2)", 1.65
 // 2. Posisi 5 Switch
 const posSw0 = buatSwitch("Switch0", -13.5, 0.5);
 const posSw4 = buatSwitch("Switch4", -8.0, 0.5);
-const posSwTengah = buatSwitch("Switch Tengah", -2.5, 0.5);
+const posSw1 = buatSwitch("Switch Tengah", -2.5, 0.5);
 const posSw2 = buatSwitch("Switch2", 6.5, 0.5);
 const posSw3 = buatSwitch("Switch3", 13.5, 0.5);
 
 // Kabel Router ke Switch + Label Interface Kedua Sisi (Router Gig & Switch Fa0/1)
 buatKabel(posR0, posSw0, 0x94a3b8, false, "Gig0/0 (.10.1/24)", "Fa0/1", 1.5, 0.32);
 buatKabel(posR0, posSw4, 0x94a3b8, false, "Gig0/2 (.20.1/24)", "Fa0/1", 1.5, 0.32);
-buatKabel(posR1, posSwTengah, 0x94a3b8, false, "Gig0/0 (.30.1/24)", "Fa0/1", 1.5, 0.32);
+buatKabel(posR1, posSw1, 0x94a3b8, false, "Gig0/0 (.30.1/24)", "Fa0/1", 1.5, 0.32);
 buatKabel(posR3, posSw2, 0x94a3b8, false, "Gig0/1 (.40.1/24)", "Fa0/1", 1.5, 0.32);
 buatKabel(posR3, posSw3, 0x94a3b8, false, "Gig0/0 (.50.1/24)", "Fa0/1", 1.5, 0.32);
 
@@ -890,7 +890,7 @@ const pc1 = buatPC("PC1", -4.3, 6.2, true, 1);
 const pc2 = buatPC("PC2", -2.5, 6.2, true, 2);
 const pc3 = buatPC("PC3", -0.7, 6.2, true, 0);
 [pc1, pc2, pc3].forEach((p, idx) => {
-  buatKabel(posSwTengah, p, 0x10b981, false, `Fa0/${idx + 2}`, `Eth0 (.30.${idx + 2})`, 1.2, 0.26);
+  buatKabel(posSw1, p, 0x10b981, false, `Fa0/${idx + 2}`, `Eth0 (.30.${idx + 2})`, 1.2, 0.26);
 });
 
 const pc6 = buatPC("PC6", 4.7, 6.2, false, 2);
