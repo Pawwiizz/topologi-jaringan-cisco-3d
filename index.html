@@ -868,10 +868,10 @@ const posSw3 = buatSwitch("Switch3", 13.5, 0.5);
 
 // Kabel Router ke Switch + Label Interface Kedua Sisi (Router Gig & Switch Fa0/1)
 buatKabel(posR0, posSw0, 0x94a3b8, false, "Gig0/0 (.10.1/24)", "Fa0/1", 1.5, 0.32);
-buatKabel(posR0, posSw4, 0x10b981, false, "Gig0/2 (.20.1/24)", "Fa0/1", 1.5, 0.32);
-buatKabel(posR1, posSwTengah, 0x10b981, false, "Gig0/0 (.30.1/24)", "Fa0/1", 1.5, 0.32);
-buatKabel(posR3, posSw2, 0xf59e0b, false, "Gig0/1 (.40.1/24)", "Fa0/1", 1.5, 0.32);
-buatKabel(posR3, posSw3, 0xf59e0b, true, "Gig0/0 (.50.1/24)", "Fa0/1", 1.5, 0.32);
+buatKabel(posR0, posSw4, 0x94a3b8, false, "Gig0/2 (.20.1/24)", "Fa0/1", 1.5, 0.32);
+buatKabel(posR1, posSw1, 0x94a3b8, false, "Gig0/0 (.30.1/24)", "Fa0/1", 1.5, 0.32);
+buatKabel(posR3, posSw2, 0x94a3b8, false, "Gig0/1 (.40.1/24)", "Fa0/1", 1.5, 0.32);
+buatKabel(posR3, posSw3, 0x94a3b8, false, "Gig0/0 (.50.1/24)", "Fa0/1", 1.5, 0.32);
 
 // 3. Server & 12 PC + Label Port Switch (Fa0/2-Fa0/4) & End-Device (Eth0)
 const posWeb = buatServer("Web Server", -15.0, 6.2);
