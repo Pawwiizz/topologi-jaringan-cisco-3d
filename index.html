@@ -38,6 +38,13 @@
     .browser-bar { display: flex; gap: 5px; margin-bottom: 8px; }
     .browser-viewport { background: #ffffff; color: #0f172a; border-radius: 6px; min-height: 210px; max-height: 280px; overflow-y: auto; padding: 10px; user-select: text; }
     .port-badge { display: inline-block; background: #1e293b; padding: 2px 6px; border-radius: 4px; margin: 2px; font-size: 10.5px; }
+    .power-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid rgba(255,255,255,0.15); transition: 0.2s; }
+    .power-pill.on { background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: #10b981; }
+    .power-pill.off { background: rgba(239, 68, 68, 0.2); color: #f87171; border-color: #ef4444; }
+    .movie-preview-wrap { background: #020617; border: 1px solid #334155; border-radius: 10px; overflow: hidden; margin-bottom: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+    .movie-preview-wrap canvas { width: 100%; height: 155px; display: block; }
+    .channel-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 8px; }
+    #hover-tooltip { position: absolute; pointer-events: none; background: rgba(7, 15, 31, 0.94); border: 1px solid #38bdf8; color: #f8fafc; padding: 6px 10px; border-radius: 8px; font-size: 11px; z-index: 40; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.5); backdrop-filter: blur(8px); }
 
     /* ===== VISUAL POLISH / HIGH-DPI ===== */
     html, body, #canvas-container { width:100%; height:100%; }
@@ -94,10 +101,11 @@
       .tool-group { max-height:86px; overflow:auto; }
       #inspector-panel { top:auto; bottom:9px; left:9px; right:9px; width:auto; max-height:48vh; }
     }
-\n  </style>
+  </style>
 </head>
 <body>
 <div id="canvas-container">
+  <div id="hover-tooltip"></div>
   <div id="top-toolbar">
     <div class="brand-box">
       <img class="school-logo" src="data:image/webp;base64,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" alt="Logo SMK Al-Kautsar Purwokerto">
@@ -108,14 +116,15 @@
       </div>
     </div>
     <div class="tool-group">
-      <button class="btn active" id="tool-select" onclick="setToolMode('select')">??? Pilih</button>
-      <button class="btn" onclick="addDevice('router', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">? Router</button>
-      <button class="btn" onclick="addDevice('switch', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">? Switch</button>
-      <button class="btn" onclick="addDevice('pc', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">? PC</button>
-      <button class="btn" onclick="addDevice('server', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">? Server</button>
-      <button class="btn" id="tool-cable" onclick="setToolMode('cable')">?? Kabel</button>
-      <button class="btn" onclick="loadPresetTopology()">?? Muat Ulang Preset</button>
-      <button class="btn btn-danger" onclick="clearTopology()">??? Kosongkan</button>
+      <button class="btn active" id="tool-select" onclick="setToolMode('select')">🖱️ Pilih</button>
+      <button class="btn" onclick="addDevice('router', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">➕ Router</button>
+      <button class="btn" onclick="addDevice('switch', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">➕ Switch</button>
+      <button class="btn" onclick="addDevice('pc', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">➕ PC</button>
+      <button class="btn" onclick="addDevice('server', (Math.random()-0.5)*10, (Math.random()-0.5)*10)">➕ Server</button>
+      <button class="btn" id="tool-cable" onclick="setToolMode('cable')">🔌 Kabel</button>
+      <button class="btn active" id="btn-auto-traffic" onclick="toggleAutoTraffic()">⚡ Traffic Live: ON</button>
+      <button class="btn" onclick="loadPresetTopology()">🔄 Reset Preset</button>
+      <button class="btn btn-danger" onclick="clearTopology()">🗑️ Kosongkan</button>
     </div>
   </div>
 
@@ -125,7 +134,10 @@
         <div id="insp-title">Device</div>
         <div id="insp-sub">Role</div>
       </div>
-      <button class="btn btn-danger" style="padding:3px 8px;" onclick="closeInspector()">?</button>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button id="insp-power-btn" class="power-pill on" onclick="toggleSelectedDevicePower()">● ON</button>
+        <button class="btn btn-danger" style="padding:4px 8px;" onclick="closeInspector()">✕</button>
+      </div>
     </div>
     <div id="insp-tabs"></div>
     <div id="insp-body"></div>
@@ -138,9 +150,9 @@
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x060b19);
-    scene.fog = new THREE.FogExp2(0x060b19, 0.018);
+    scene.fog = new THREE.FogExp2(0x060b19, 0.016);
 
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
     camera.position.set(0, 17, 24);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -148,7 +160,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -157,20 +169,24 @@
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI / 2 - 0.05;
 
-    const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.9);
+    const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.95);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-    dirLight.position.set(12, 22, 14);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    dirLight.position.set(14, 24, 16);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const gridHelper = new THREE.GridHelper(40, 40, 0x1e293b, 0x0f172a);
+    const rimLight = new THREE.PointLight(0x38bdf8, 0.75, 60);
+    rimLight.position.set(-14, 10, -10);
+    scene.add(rimLight);
+
+    const gridHelper = new THREE.GridHelper(44, 44, 0x1e293b, 0x0f172a);
     scene.add(gridHelper);
 
     const floorPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 40),
-      new THREE.MeshStandardMaterial({ color: 0x070d1f, roughness: 0.85 })
+      new THREE.PlaneGeometry(44, 44),
+      new THREE.MeshStandardMaterial({ color: 0x070d1f, roughness: 0.82, metalness: 0.15 })
     );
     floorPlane.rotation.x = -Math.PI / 2;
     floorPlane.position.y = -0.02;
@@ -178,13 +194,10 @@
     scene.add(floorPlane);
 
     // ================= HOLOGRAM LOGO RESMI SEKOLAH =================
-    // Memakai gambar logo yang sudah tertanam pada elemen .school-logo di header,
-    // jadi tidak memerlukan file gambar terpisah saat diunggah ke GitHub Pages.
     function createHologramMonument() {
       const group = new THREE.Group();
       group.position.set(0, 0, -11);
 
-      // Alas metalik dengan cincin cahaya.
       const base = new THREE.Mesh(
         new THREE.CylinderGeometry(2.15, 2.45, 0.34, 64),
         new THREE.MeshStandardMaterial({ color: 0x101d32, metalness: 0.82, roughness: 0.24 })
@@ -201,7 +214,6 @@
       baseRing.position.y = 0.37;
       group.add(baseRing);
 
-      // Panel belakang hologram.
       const panel = new THREE.Mesh(
         new THREE.PlaneGeometry(4.25, 4.25),
         new THREE.MeshBasicMaterial({ color: 0x07172a, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
@@ -209,7 +221,6 @@
       panel.position.set(0, 2.55, -0.08);
       group.add(panel);
 
-      // Bingkai neon berlapis agar logo tampak seperti hologram.
       const frame = new THREE.Mesh(
         new THREE.PlaneGeometry(3.72, 3.72),
         new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
@@ -233,7 +244,6 @@
       logoMesh.position.set(0, 2.55, 0.06);
       group.add(logoMesh);
 
-      // Bingkai sudut neon di sekeliling logo.
       const border = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.PlaneGeometry(3.78, 3.78)),
         new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 })
@@ -241,14 +251,17 @@
       border.position.set(0, 2.55, 0.09);
       group.add(border);
 
-      // Nama sekolah pada plakat kecil di bawah logo.
       const titleCanvas = document.createElement('canvas');
       titleCanvas.width = 1200;
       titleCanvas.height = 180;
       const ctx = titleCanvas.getContext('2d');
       ctx.fillStyle = 'rgba(5, 75, 61, 0.96)';
       ctx.beginPath();
-      ctx.roundRect(12, 12, 1176, 156, 30);
+      if (ctx.roundRect) {
+        ctx.roundRect(12, 12, 1176, 156, 30);
+      } else {
+        ctx.rect(12, 12, 1176, 156);
+      }
       ctx.fill();
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 7;
@@ -270,7 +283,6 @@
       titlePlate.position.set(0, 0.93, 0.12);
       group.add(titlePlate);
 
-      // Cincin orbit vertikal di sekeliling logo.
       const orbitRing = new THREE.Mesh(
         new THREE.TorusGeometry(2.18, 0.025, 12, 100),
         new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.78 })
@@ -286,6 +298,12 @@
     const holoMonument = createHologramMonument();
 
     // ================= STATE GLOBAL & HELPER =================
+    const MOVIE_CHANNELS = [
+      { id: 0, title: '1. Cyber Space Odyssey (Sci-Fi)', theme: 'space', duration: '01:42:18' },
+      { id: 1, title: '2. Sunset Synthwave Drive (Retro)', theme: 'synthwave', duration: '01:28:45' },
+      { id: 2, title: '3. Deep Ocean Explorer (Dokumenter)', theme: 'ocean', duration: '00:54:12' }
+    ];
+
     const state = {
       devices: {},
       links: [],
@@ -293,7 +311,9 @@
       counters: { router: 0, switch: 0, pc: 0, server: 0 },
       selectedId: null,
       toolMode: 'select',
-      pendingCable: null
+      pendingCable: null,
+      autoTraffic: true,
+      lastTrafficTick: 0
     };
 
     function escapeHtml(str) {
@@ -315,53 +335,438 @@
       return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0;
     }
 
-    // ================= PEMBUATAN MODEL 3D PERANGKAT =================
-    function buildDeviceMesh(type) {
+    // ================= ENGINE LAYAR FILM ANIMASI PC =================
+    function createPcMovieScreen() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.encoding = THREE.sRGBEncoding;
+      texture.minFilter = THREE.LinearFilter;
+      return {
+        canvas,
+        ctx,
+        texture,
+        channel: Math.floor(Math.random() * MOVIE_CHANNELS.length),
+        playing: true,
+        progress: Math.random() * 0.7,
+        phase: Math.random() * 100
+      };
+    }
+
+    function renderMovieFrame(dev, timeSec) {
+      const scr = dev.movieScreen;
+      if (!scr) return;
+      const { ctx, canvas } = scr;
+      const w = canvas.width, h = canvas.height;
+
+      if (!dev.poweredOn) {
+        ctx.fillStyle = '#03060c';
+        ctx.fillRect(0, 0, w, h);
+        scr.texture.needsUpdate = true;
+        return;
+      }
+
+      const t = scr.playing ? (timeSec + scr.phase) : scr.phase;
+      if (scr.playing) {
+        scr.progress = (scr.progress + 0.00045) % 1;
+      }
+
+      if (scr.channel === 0) {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#04091e');
+        grad.addColorStop(0.55, '#111942');
+        grad.addColorStop(1, '#2a124c');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 34; i++) {
+          const sx = ((i * 73 + t * (28 + (i % 4) * 14)) % w);
+          const sy = 20 + ((i * 37) % (h - 46));
+          ctx.fillStyle = i % 3 === 0 ? '#7dd3fc' : '#ffffff';
+          ctx.fillRect(w - sx, sy, (i % 3) + 1.2, (i % 3) + 1.2);
+        }
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(245, 58, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(245, 58, 36, 8, -0.35, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const shipX = 95 + Math.sin(t * 1.6) * 28;
+        const shipY = 88 + Math.cos(t * 2.4) * 12;
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(shipX - 24, shipY);
+        ctx.lineTo(shipX - 42 - Math.sin(t * 22) * 8, shipY - 4);
+        ctx.lineTo(shipX - 42 - Math.sin(t * 22) * 8, shipY + 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(shipX + 26, shipY);
+        ctx.lineTo(shipX - 18, shipY - 11);
+        ctx.lineTo(shipX - 12, shipY);
+        ctx.lineTo(shipX - 18, shipY + 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.ellipse(shipX + 4, shipY - 2, 9, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (scr.channel === 1) {
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+        sky.addColorStop(0, '#1e1b4b');
+        sky.addColorStop(0.55, '#be185d');
+        sky.addColorStop(1, '#f97316');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(w / 2, h * 0.56, 36, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#090d1f';
+        ctx.fillRect(0, h * 0.58, w, h * 0.42);
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 1.3;
+        for (let g = -4; g <= 4; g++) {
+          ctx.beginPath();
+          ctx.moveTo(w / 2 + g * 12, h * 0.58);
+          ctx.lineTo(w / 2 + g * 54, h);
+          ctx.stroke();
+        }
+        const offset = (t * 36) % 16;
+        for (let y = h * 0.6 + offset; y < h; y += 16) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        const carX = w / 2 + Math.sin(t * 1.4) * 24;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(carX - 24, 122, 48, 13);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(carX - 21, 126, 10, 4);
+        ctx.fillRect(carX + 11, 126, 10, 4);
+      } else {
+        const sea = ctx.createLinearGradient(0, 0, 0, h);
+        sea.addColorStop(0, '#0284c7');
+        sea.addColorStop(0.5, '#0369a1');
+        sea.addColorStop(1, '#082f49');
+        ctx.fillStyle = sea;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
+        ctx.lineWidth = 1.2;
+        for (let b = 0; b < 16; b++) {
+          const bx = 22 + ((b * 43) % (w - 44));
+          const by = h - ((t * 30 + b * 29) % (h - 24));
+          ctx.beginPath();
+          ctx.arc(bx, by, 2 + (b % 3) * 1.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const subX = 120 + Math.sin(t * 1.1) * 35;
+        const subY = 92 + Math.cos(t * 1.8) * 10;
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(subX + 24, subY);
+        ctx.lineTo(subX + 95, subY - 22);
+        ctx.lineTo(subX + 95, subY + 22);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(subX, subY, 26, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(subX + 8, subY - 1, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+      ctx.fillRect(0, 0, w, 18);
+      ctx.fillRect(0, h - 22, w, 22);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 9px Segoe UI, sans-serif';
+      ctx.fillText(`🎬 ${MOVIE_CHANNELS[scr.channel].title}`, 8, 12);
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(8, h - 14, w - 16, 4);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(8, h - 14, (w - 16) * scr.progress, 4);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '8px Consolas, monospace';
+      ctx.fillText(scr.playing ? '▶ PLAYING HD 1080p' : '⏸ PAUSED', 8, h - 4);
+
+      scr.texture.needsUpdate = true;
+    }
+
+    // ================= PEMBUATAN MODEL 3D PERANGKAT REALISTIS =================
+    function buildDeviceMesh(type, movieScreen = null) {
       const group = new THREE.Group();
+      const portAnchors = {};
+      const portLeds = {};
+      let powerLed = null;
+      let powerBtnMesh = null;
+      const activityLeds = [];
+
+      const chassisMat = new THREE.MeshStandardMaterial({ color: 0x162032, metalness: 0.72, roughness: 0.32 });
+      const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x0b111e, metalness: 0.65, roughness: 0.45 });
+      const silverMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
+
       if (type === 'router') {
-        const body = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.95, 0.95, 0.45, 24),
-          new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.4, roughness: 0.4 })
-        );
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.48, 1.45), chassisMat);
         body.position.y = 0.25;
         body.castShadow = true;
         group.add(body);
-        const topRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.65, 0.04, 8, 24),
-          new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+
+        const bezel = new THREE.Mesh(
+          new THREE.BoxGeometry(2.26, 0.14, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.4, roughness: 0.35 })
         );
-        topRing.rotation.x = Math.PI / 2;
-        topRing.position.y = 0.49;
-        group.add(topRing);
+        bezel.position.set(0, 0.38, 0.72);
+        group.add(bezel);
+
+        [-1.24, 1.24].forEach(rx => {
+          const ear = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.46, 0.06), silverMat);
+          ear.position.set(rx, 0.25, 0.68);
+          group.add(ear);
+        });
+
+        for (let vx = -0.85; vx <= 0.85; vx += 0.22) {
+          const vent = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.9), darkMetalMat);
+          vent.position.set(vx, 0.495, -0.05);
+          group.add(vent);
+        }
+
+        powerBtnMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.065, 0.065, 0.05, 16),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 })
+        );
+        powerBtnMesh.rotation.x = Math.PI / 2;
+        powerBtnMesh.position.set(-0.92, 0.2, 0.73);
+        powerBtnMesh.userData.isPowerBtn = true;
+        group.add(powerBtnMesh);
+
+        powerLed = new THREE.Mesh(
+          new THREE.SphereGeometry(0.035, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0x10b981 })
+        );
+        powerLed.position.set(-0.76, 0.2, 0.735);
+        group.add(powerLed);
+
+        ['Gig0/0', 'Gig0/1', 'Gig0/2'].forEach((pName, idx) => {
+          const px = -0.25 + idx * 0.45;
+          const portFrame = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.06), silverMat);
+          portFrame.position.set(px, 0.2, 0.72);
+          const portHole = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.14, 0.07), darkMetalMat);
+          portHole.position.set(px, 0.2, 0.725);
+          const led = new THREE.Mesh(
+            new THREE.BoxGeometry(0.05, 0.035, 0.02),
+            new THREE.MeshBasicMaterial({ color: 0x1e293b })
+          );
+          led.position.set(px + 0.09, 0.32, 0.735);
+          group.add(portFrame, portHole, led);
+
+          portAnchors[pName] = new THREE.Vector3(px, 0.2, 0.76);
+          portLeds[pName] = led;
+        });
       } else if (type === 'switch') {
-        const body = new THREE.Mesh(
-          new THREE.BoxGeometry(1.9, 0.35, 1.1),
-          new THREE.MeshStandardMaterial({ color: 0x0d9488, metalness: 0.4, roughness: 0.4 })
-        );
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.38, 1.25), chassisMat);
         body.position.y = 0.2;
         body.castShadow = true;
         group.add(body);
-      } else if (type === 'pc') {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-        base.position.y = 0.05;
-        const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.12), new THREE.MeshStandardMaterial({ color: 0x475569 }));
-        stand.position.y = 0.28;
-        const screen = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.85, 0.1), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-        screen.position.y = 0.8;
-        const display = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.72), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-        display.position.set(0, 0.8, 0.055);
-        group.add(base, stand, screen, display);
-      } else if (type === 'server') {
-        const rack = new THREE.Mesh(
-          new THREE.BoxGeometry(1.1, 1.9, 1.1),
-          new THREE.MeshStandardMaterial({ color: 0x4f46e5, metalness: 0.5, roughness: 0.3 })
+
+        [-1.44, 1.44].forEach(rx => {
+          const ear = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.05), silverMat);
+          ear.position.set(rx, 0.2, 0.59);
+          group.add(ear);
+        });
+
+        for (let s = 0; s < 4; s++) {
+          const sLed = new THREE.Mesh(
+            new THREE.SphereGeometry(0.025, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0x34d399 })
+          );
+          sLed.position.set(-1.18 + (s % 2) * 0.12, 0.26 - Math.floor(s / 2) * 0.1, 0.635);
+          group.add(sLed);
+          activityLeds.push(sLed);
+        }
+
+        powerBtnMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 0.12, 0.05),
+          new THREE.MeshStandardMaterial({ color: 0x475569 })
         );
-        rack.position.y = 0.95;
+        powerBtnMesh.position.set(-1.12, 0.09, 0.63);
+        powerBtnMesh.userData.isPowerBtn = true;
+        group.add(powerBtnMesh);
+
+        powerLed = activityLeds[0];
+
+        for (let i = 0; i < 8; i++) {
+          const pName = `Fa0/${i + 1}`;
+          const px = -0.78 + i * 0.27;
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.17, 0.05), silverMat);
+          frame.position.set(px, 0.17, 0.62);
+          const hole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.06), darkMetalMat);
+          hole.position.set(px, 0.17, 0.625);
+          const led = new THREE.Mesh(
+            new THREE.BoxGeometry(0.045, 0.03, 0.02),
+            new THREE.MeshBasicMaterial({ color: 0x1e293b })
+          );
+          led.position.set(px, 0.29, 0.635);
+          group.add(frame, hole, led);
+
+          portAnchors[pName] = new THREE.Vector3(px, 0.17, 0.66);
+          portLeds[pName] = led;
+        }
+      } else if (type === 'pc') {
+        const deskTop = new THREE.Mesh(
+          new THREE.BoxGeometry(2.35, 0.08, 1.35),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 })
+        );
+        deskTop.position.set(0, 0.04, 0);
+        deskTop.receiveShadow = true;
+        group.add(deskTop);
+
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.96, 0.92), chassisMat);
+        tower.position.set(0.84, 0.56, -0.05);
+        tower.castShadow = true;
+        group.add(tower);
+
+        const rgbStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.04, 0.84, 0.03),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        rgbStrip.position.set(0.65, 0.56, 0.415);
+        group.add(rgbStrip);
+        activityLeds.push(rgbStrip);
+
+        powerBtnMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 0.04, 16),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a })
+        );
+        powerBtnMesh.rotation.x = Math.PI / 2;
+        powerBtnMesh.position.set(0.84, 0.92, 0.415);
+        powerBtnMesh.userData.isPowerBtn = true;
+        group.add(powerBtnMesh);
+
+        powerLed = new THREE.Mesh(
+          new THREE.RingGeometry(0.025, 0.042, 16),
+          new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+        );
+        powerLed.position.set(0.84, 0.92, 0.436);
+        group.add(powerLed);
+
+        const standBase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 0.42), silverMat);
+        standBase.position.set(-0.22, 0.1, -0.18);
+        const standNeck = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.1), silverMat);
+        standNeck.position.set(-0.22, 0.32, -0.25);
+        const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.92, 0.08), darkMetalMat);
+        bezel.position.set(-0.22, 0.82, -0.18);
+        bezel.castShadow = true;
+
+        const screenMat = new THREE.MeshBasicMaterial({
+          map: movieScreen ? movieScreen.texture : null,
+          color: 0xffffff,
+          toneMapped: false
+        });
+        const display = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.81), screenMat);
+        display.position.set(-0.22, 0.82, -0.135);
+        group.add(standBase, standNeck, bezel, display);
+
+        const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.04, 0.3), darkMetalMat);
+        keyboard.position.set(-0.24, 0.1, 0.32);
+        const kbGlow = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.8, 0.24),
+          new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+        );
+        kbGlow.rotation.x = -Math.PI / 2;
+        kbGlow.position.set(-0.24, 0.122, 0.32);
+
+        const mouseBody = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.22), chassisMat);
+        mouseBody.position.set(0.36, 0.105, 0.34);
+        group.add(keyboard, kbGlow, mouseBody);
+
+        const nicLed = new THREE.Mesh(
+          new THREE.BoxGeometry(0.05, 0.03, 0.03),
+          new THREE.MeshBasicMaterial({ color: 0x10b981 })
+        );
+        nicLed.position.set(0.84, 0.32, -0.52);
+        group.add(nicLed);
+        portAnchors['Eth0'] = new THREE.Vector3(0.84, 0.32, -0.53);
+        portLeds['Eth0'] = nicLed;
+      } else if (type === 'server') {
+        const rack = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.15, 1.35), chassisMat);
+        rack.position.y = 1.08;
         rack.castShadow = true;
-        const led = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
-        led.position.set(0, 1.5, 0.54);
-        group.add(rack, led);
+        group.add(rack);
+
+        for (let b = 0; b < 6; b++) {
+          const by = 0.45 + b * 0.24;
+          const bay = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.18, 0.05), darkMetalMat);
+          bay.position.set(0, by, 0.68);
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.04, 0.02), silverMat);
+          handle.position.set(-0.08, by, 0.71);
+          const hddLed = new THREE.Mesh(
+            new THREE.SphereGeometry(0.028, 8, 8),
+            new THREE.MeshBasicMaterial({ color: b % 2 === 0 ? 0x38bdf8 : 0x34d399 })
+          );
+          hddLed.position.set(0.42, by, 0.71);
+          group.add(bay, handle, hddLed);
+          activityLeds.push(hddLed);
+        }
+
+        const topBar = new THREE.Mesh(
+          new THREE.BoxGeometry(1.12, 0.18, 0.05),
+          new THREE.MeshStandardMaterial({ color: 0x312e81, metalness: 0.5 })
+        );
+        topBar.position.set(0, 1.94, 0.68);
+        group.add(topBar);
+
+        powerBtnMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.055, 0.055, 0.04, 16),
+          new THREE.MeshStandardMaterial({ color: 0x475569 })
+        );
+        powerBtnMesh.rotation.x = Math.PI / 2;
+        powerBtnMesh.position.set(-0.38, 1.94, 0.71);
+        powerBtnMesh.userData.isPowerBtn = true;
+        group.add(powerBtnMesh);
+
+        powerLed = new THREE.Mesh(
+          new THREE.SphereGeometry(0.035, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0x10b981 })
+        );
+        powerLed.position.set(-0.22, 1.94, 0.715);
+        group.add(powerLed);
+
+        const ethLed = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.04, 0.03),
+          new THREE.MeshBasicMaterial({ color: 0x10b981 })
+        );
+        ethLed.position.set(0, 0.25, -0.69);
+        group.add(ethLed);
+        portAnchors['Eth0'] = new THREE.Vector3(0, 0.25, -0.7);
+        portLeds['Eth0'] = ethLed;
       }
+
+      group.userData.portAnchors = portAnchors;
+      group.userData.portLeds = portLeds;
+      group.userData.powerLed = powerLed;
+      group.userData.activityLeds = activityLeds;
       return group;
     }
 
@@ -370,8 +775,9 @@
       const id = `${type}_${Date.now()}_${state.counters[type]}`;
       const prefix = { router: 'Router', switch: 'Switch', pc: 'PC', server: 'Server' }[type];
       const name = `${prefix}${state.counters[type]}`;
+      const movieScreen = type === 'pc' ? createPcMovieScreen() : null;
 
-      const mesh = buildDeviceMesh(type);
+      const mesh = buildDeviceMesh(type, movieScreen);
       mesh.position.set(x, 0, z);
       mesh.userData.deviceId = id;
       scene.add(mesh);
@@ -388,7 +794,10 @@
 
       const dev = {
         id, type, name,
-        role: { router: 'Cisco 2911 Router', switch: 'Cisco 2960 Switch', pc: 'End Host Workstation', server: 'DNS / DHCP / HTTP Server' }[type],
+        poweredOn: true,
+        movieScreen,
+        portBlinkTimers: {},
+        role: { router: 'Cisco 2911 ISR Router', switch: 'Cisco Catalyst 2960 Switch', pc: 'Desktop Workstation + Cinema', server: 'Enterprise DNS / DHCP / HTTP Server' }[type],
         mesh, labelEl, ports,
         ipMode: 'static', ip: '', mask: '255.255.255.0', gateway: '', dns: '',
         interfaces: type === 'router' ? {
@@ -403,30 +812,122 @@
       };
 
       state.devices[id] = dev;
+      updateDeviceHardwareVisuals(dev);
       return dev;
     }
 
-    // ================= SISTEM KABEL & KONEKSI =================
+    function getWorldPortPosition(dev, portName) {
+      const anchors = dev.mesh.userData.portAnchors || {};
+      const local = anchors[portName] ? anchors[portName].clone() : new THREE.Vector3(0, 0.25, 0);
+      return local.applyMatrix4(dev.mesh.matrixWorld);
+    }
+
+    function updateDeviceHardwareVisuals(dev) {
+      if (!dev || !dev.mesh) return;
+      const { portLeds, powerLed, activityLeds } = dev.mesh.userData;
+      if (powerLed) {
+        powerLed.material.color.setHex(dev.poweredOn ? 0x10b981 : 0xef4444);
+      }
+      if (activityLeds) {
+        activityLeds.forEach((led, idx) => {
+          if (!dev.poweredOn) led.material.color.setHex(0x1e293b);
+          else led.material.color.setHex(idx % 2 === 0 ? 0x38bdf8 : 0x34d399);
+        });
+      }
+      if (portLeds) {
+        Object.entries(portLeds).forEach(([pName, led]) => {
+          const linked = Boolean(dev.ports[pName]);
+          const ifUp = dev.type !== 'router' || !dev.interfaces[pName] || dev.interfaces[pName].up;
+          if (!dev.poweredOn || !linked || !ifUp) {
+            led.material.color.setHex(0x1e293b);
+          } else {
+            led.material.color.setHex(0x10b981);
+          }
+        });
+      }
+      if (dev.labelEl) {
+        dev.labelEl.style.opacity = dev.poweredOn ? '1' : '0.55';
+        dev.labelEl.style.borderColor = dev.poweredOn ? '#38bdf8' : '#ef4444';
+        dev.labelEl.textContent = dev.poweredOn ? dev.name : `${dev.name} [OFF]`;
+      }
+    }
+
+    function toggleDevicePower(devId) {
+      const dev = state.devices[devId];
+      if (!dev) return;
+      dev.poweredOn = !dev.poweredOn;
+      updateDeviceHardwareVisuals(dev);
+      if (state.selectedId === devId) renderInspector();
+      showToast(`${dev.name} ${dev.poweredOn ? 'DINYALAKAN (ON)' : 'DIMATIKAN (OFF)'}`);
+    }
+
+    function toggleSelectedDevicePower() {
+      if (state.selectedId) toggleDevicePower(state.selectedId);
+    }
+
+    // ================= SISTEM KABEL 3D FISIK & KONEKSI =================
     function getFirstFreePort(dev) {
       return Object.keys(dev.ports).find(p => !dev.ports[p]) || null;
     }
 
-    function connectDevices(idA, portA, idB, portB) {
+    function build3DCableGroup(p1, p2, colorHex = 0x34d399) {
+      const group = new THREE.Group();
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      const dist = p1.distanceTo(p2);
+      mid.y = Math.max(0.06, Math.min(p1.y, p2.y) - Math.min(0.28, dist * 0.04));
+
+      const ctrl1 = p1.clone().lerp(mid, 0.45);
+      ctrl1.y = Math.max(0.08, p1.y - 0.06);
+      const ctrl2 = p2.clone().lerp(mid, 0.45);
+      ctrl2.y = Math.max(0.08, p2.y - 0.06);
+
+      const curve = new THREE.CatmullRomCurve3([p1, ctrl1, mid, ctrl2, p2]);
+      const tubeGeo = new THREE.TubeGeometry(curve, 28, 0.032, 8, false);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.42,
+        metalness: 0.25,
+        emissive: colorHex,
+        emissiveIntensity: 0.14
+      });
+      const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      tubeMesh.castShadow = true;
+      group.add(tubeMesh);
+
+      const bootGeo = new THREE.BoxGeometry(0.11, 0.09, 0.16);
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 });
+      [p1, p2].forEach((pt, idx) => {
+        const boot = new THREE.Mesh(bootGeo, bootMat);
+        boot.position.copy(pt);
+        const dir = idx === 0 ? curve.getTangent(0.02) : curve.getTangent(0.98).negate();
+        boot.lookAt(pt.clone().add(dir));
+        group.add(boot);
+      });
+
+      group.userData.tubeMat = tubeMat;
+      group.userData.curve = curve;
+      return group;
+    }
+
+    function connectDevices(idA, portA, idB, portB, colorHex = 0x64748b) {
       const devA = state.devices[idA], devB = state.devices[idB];
       if (!devA || !devB || idA === idB) return false;
       if (devA.ports[portA] || devB.ports[portB]) return false;
 
+      devA.mesh.updateMatrixWorld(true);
+      devB.mesh.updateMatrixWorld(true);
+
       const linkId = `link_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const p1 = devA.mesh.position.clone().setY(0.25);
-      const p2 = devB.mesh.position.clone().setY(0.25);
-      const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
-      const mat = new THREE.LineBasicMaterial({ color: 0x34d399 });
-      const line = new THREE.Line(geo, mat);
-      scene.add(line);
+      const p1 = getWorldPortPosition(devA, portA);
+      const p2 = getWorldPortPosition(devB, portB);
+      const cableGroup = build3DCableGroup(p1, p2, colorHex);
+      scene.add(cableGroup);
 
       devA.ports[portA] = linkId;
       devB.ports[portB] = linkId;
-      state.links.push({ id: linkId, a: idA, portA, b: idB, portB, line });
+      state.links.push({ id: linkId, a: idA, portA, b: idB, portB, line: cableGroup, curve: cableGroup.userData.curve, colorHex });
+      updateDeviceHardwareVisuals(devA);
+      updateDeviceHardwareVisuals(devB);
       return true;
     }
 
@@ -456,8 +957,8 @@
       const idx = state.links.findIndex(l => l.id === linkId);
       if (idx === -1) return;
       const l = state.links[idx];
-      if (state.devices[l.a]) state.devices[l.a].ports[l.portA] = null;
-      if (state.devices[l.b]) state.devices[l.b].ports[l.portB] = null;
+      if (state.devices[l.a]) { state.devices[l.a].ports[l.portA] = null; updateDeviceHardwareVisuals(state.devices[l.a]); }
+      if (state.devices[l.b]) { state.devices[l.b].ports[l.portB] = null; updateDeviceHardwareVisuals(state.devices[l.b]); }
       scene.remove(l.line);
       state.links.splice(idx, 1);
       renderInspector();
@@ -481,8 +982,8 @@
     function getNeighbors(devId) {
       const res = [];
       state.links.forEach(l => {
-        if (l.a === devId) res.push({ id: l.b, myPort: l.portA, otherPort: l.portB });
-        else if (l.b === devId) res.push({ id: l.a, myPort: l.portB, otherPort: l.portA });
+        if (l.a === devId) res.push({ id: l.b, myPort: l.portA, otherPort: l.portB, link: l });
+        else if (l.b === devId) res.push({ id: l.a, myPort: l.portB, otherPort: l.portA, link: l });
       });
       return res;
     }
@@ -496,6 +997,7 @@
 
       const dnsServer = Object.values(state.devices).find(d => d.type === 'server' && d.ip === dnsIp);
       if (!dnsServer) return { ok: false, reason: `DNS Server (${dnsIp}) tidak ditemukan di jaringan.` };
+      if (!dnsServer.poweredOn) return { ok: false, reason: `DNS Server (${dnsIp}) sedang mati (OFF).` };
 
       const targetIp = dnsServer.dnsRecords ? dnsServer.dnsRecords[clean] : null;
       if (!targetIp) return { ok: false, reason: `Domain '${clean}' belum terdaftar di DNS Server.` };
@@ -503,35 +1005,44 @@
     }
 
     function traceRoutePath(srcDev, targetIp) {
+      if (!srcDev.poweredOn) return { ok: false, reason: `${srcDev.name} dalam keadaan mati (OFF).` };
       const visited = new Set();
-      const queue = [[srcDev.id]];
+      const queue = [[{ id: srcDev.id, inPort: null, outPort: null }]];
       while (queue.length > 0) {
-        const path = queue.shift();
-        const currId = path[path.length - 1];
+        const hopList = queue.shift();
+        const lastHop = hopList[hopList.length - 1];
+        const currId = lastHop.id;
         if (visited.has(currId)) continue;
         visited.add(currId);
 
         const curr = state.devices[currId];
-        if (!curr) continue;
+        if (!curr || !curr.poweredOn) continue;
 
         const matchHost = (curr.type === 'pc' || curr.type === 'server') && curr.ip === targetIp;
         const matchRouter = curr.type === 'router' && Object.values(curr.interfaces || {}).some(i => i.up && i.ip === targetIp);
         if (matchHost || matchRouter) {
-          return { ok: true, path: path.map(id => state.devices[id].mesh.position.clone().setY(0.5)) };
+          const points = hopList.map(h => state.devices[h.id].mesh.position.clone().setY(0.55));
+          return { ok: true, path: points, hops: hopList };
         }
 
         if (curr.type === 'switch' || curr.type === 'router' || currId === srcDev.id) {
           getNeighbors(currId).forEach(n => {
+            const targetDev = state.devices[n.id];
+            if (!targetDev || !targetDev.poweredOn) return;
             if (curr.type === 'router' && curr.interfaces[n.myPort] && !curr.interfaces[n.myPort].up) return;
-            if (!visited.has(n.id)) queue.push([...path, n.id]);
+            if (!visited.has(n.id)) {
+              const nextList = hopList.map((item, idx) => idx === hopList.length - 1 ? { ...item, outPort: n.myPort } : item);
+              nextList.push({ id: n.id, inPort: n.otherPort, outPort: null });
+              queue.push(nextList);
+            }
           });
         }
       }
-      return { ok: false, reason: `Tidak ada jalur fisik/logis ke ${targetIp}` };
+      return { ok: false, reason: `Tidak ada jalur fisik/logis aktif ke ${targetIp}` };
     }
 
     function requestDhcp(pcDev) {
-      const srv = Object.values(state.devices).find(d => d.type === 'server' && d.ip);
+      const srv = Object.values(state.devices).find(d => d.type === 'server' && d.ip && d.poweredOn);
       if (!srv) return { ok: false, reason: 'Tidak ada Server aktif di jaringan.' };
       const tr = traceRoutePath(pcDev, srv.ip);
       if (!tr.ok) return { ok: false, reason: 'Server DHCP tidak terjangkau.' };
@@ -541,18 +1052,38 @@
       pcDev.mask = srv.mask || '255.255.255.0';
       pcDev.gateway = srv.gateway || `${prefix}.1`;
       pcDev.dns = srv.ip;
-      return { ok: true, path: tr.path };
+      return { ok: true, path: tr.path, hops: tr.hops };
     }
 
-    function animatePacket(points, colorHex = 0x38bdf8) {
+    function animatePacket(points, colorHex = 0x38bdf8, hops = []) {
       if (!points || points.length < 2) return;
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 16, 16),
+        new THREE.SphereGeometry(0.18, 14, 14),
         new THREE.MeshBasicMaterial({ color: colorHex })
       );
       mesh.position.copy(points[0]);
       scene.add(mesh);
+
+      hops.forEach((h, idx) => {
+        const d = state.devices[h.id];
+        if (!d) return;
+        setTimeout(() => {
+          if (h.inPort) d.portBlinkTimers[h.inPort] = Date.now() + 450;
+          if (h.outPort) d.portBlinkTimers[h.outPort] = Date.now() + 450;
+        }, idx * 140);
+      });
+
       state.packets.push({ mesh, path: points, seg: 0, progress: 0 });
+    }
+
+    function toggleAutoTraffic() {
+      state.autoTraffic = !state.autoTraffic;
+      const btn = document.getElementById('btn-auto-traffic');
+      if (btn) {
+        btn.classList.toggle('active', state.autoTraffic);
+        btn.textContent = state.autoTraffic ? '⚡ Traffic Live: ON' : '⚡ Traffic Live: OFF';
+      }
+      showToast(`Simulasi Traffic Otomatis: ${state.autoTraffic ? 'AKTIF' : 'NONAKTIF'}`);
     }
 
     // ================= PANEL INSPEKTOR KANAN =================
@@ -562,47 +1093,100 @@
       document.getElementById('inspector-panel').style.display = 'flex';
       document.getElementById('insp-title').textContent = dev.name;
       document.getElementById('insp-sub').textContent = dev.role;
-      currentTab = dev.type === 'pc' ? 'browser' : (dev.type === 'server' ? 'services' : 'cli');
+      currentTab = dev.type === 'pc' ? 'media' : (dev.type === 'server' ? 'services' : 'cli');
       renderInspector();
     }
     function closeInspector() { state.selectedId = null; document.getElementById('inspector-panel').style.display = 'none'; }
     function setInspTab(tab) { currentTab = tab; renderInspector(); }
 
+    function setPcMovieChannel(chIdx) {
+      const dev = state.devices[state.selectedId];
+      if (!dev || !dev.movieScreen) return;
+      dev.movieScreen.channel = Number(chIdx);
+      dev.movieScreen.playing = true;
+      renderInspector();
+      showToast(`${dev.name}: Memutar ${MOVIE_CHANNELS[chIdx].title}`);
+    }
+
+    function togglePcMoviePlay() {
+      const dev = state.devices[state.selectedId];
+      if (!dev || !dev.movieScreen) return;
+      if (!dev.poweredOn) {
+        showToast('Nyalakan PC terlebih dahulu untuk menonton film.');
+        return;
+      }
+      dev.movieScreen.playing = !dev.movieScreen.playing;
+      renderInspector();
+    }
+
     function renderInspector() {
       const dev = state.devices[state.selectedId]; if (!dev) return;
+      const pwrBtn = document.getElementById('insp-power-btn');
+      if (pwrBtn) {
+        pwrBtn.className = `power-pill ${dev.poweredOn ? 'on' : 'off'}`;
+        pwrBtn.textContent = dev.poweredOn ? '● ON' : '○ OFF';
+      }
+
       const tabsEl = document.getElementById('insp-tabs'), bodyEl = document.getElementById('insp-body');
       let tabs = [];
-      if (dev.type === 'router') tabs = [{ id: 'cli', label: '?? Cisco CLI' }, { id: 'config', label: '?? Interfaces' }, { id: 'links', label: '?? Kabel' }];
-      else if (dev.type === 'switch') tabs = [{ id: 'cli', label: '?? Switch CLI' }, { id: 'links', label: '?? Kabel' }];
-      else if (dev.type === 'pc') tabs = [{ id: 'browser', label: '?? Browser' }, { id: 'cmd', label: '?? CMD' }, { id: 'config', label: '?? IP Config' }, { id: 'links', label: '?? Kabel' }];
-      else if (dev.type === 'server') tabs = [{ id: 'services', label: '?? DNS & Web' }, { id: 'config', label: '?? IP Config' }, { id: 'links', label: '?? Kabel' }];
+      if (dev.type === 'router') tabs = [{ id: 'cli', label: '💻 Cisco CLI' }, { id: 'config', label: '⚙️ Interfaces' }, { id: 'links', label: '🔌 Kabel' }];
+      else if (dev.type === 'switch') tabs = [{ id: 'cli', label: '💻 Switch CLI' }, { id: 'links', label: '🔌 Kabel' }];
+      else if (dev.type === 'pc') tabs = [{ id: 'media', label: '🎬 Nonton Film' }, { id: 'browser', label: '🌐 Browser' }, { id: 'cmd', label: '⌨️ CMD' }, { id: 'config', label: '⚙️ IP Config' }, { id: 'links', label: '🔌 Kabel' }];
+      else if (dev.type === 'server') tabs = [{ id: 'services', label: '🖥️ DNS & Web' }, { id: 'config', label: '⚙️ IP Config' }, { id: 'links', label: '🔌 Kabel' }];
 
       if (!tabs.some(t => t.id === currentTab)) currentTab = tabs[0].id;
       tabsEl.innerHTML = tabs.map(t => `<div class="insp-tab ${t.id === currentTab ? 'active' : ''}" onclick="setInspTab('${t.id}')">${t.label}</div>`).join('');
 
-      if (currentTab === 'cli') {
-        bodyEl.innerHTML = `<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Perintah: <b>show ip route</b>, <b>ping kelompoktelu.com</b>, <b>conf t</b>, <b>help</b></div>
+      if (currentTab === 'media' && dev.type === 'pc') {
+        const scr = dev.movieScreen;
+        const chOptions = MOVIE_CHANNELS.map(ch => `
+          <button class="btn ${scr.channel === ch.id ? 'active' : ''}" style="justify-content:space-between;width:100%;" onclick="setPcMovieChannel(${ch.id})">
+            <span>${ch.title}</span>
+            <span style="font-size:10px;opacity:0.8;">${ch.duration}</span>
+          </button>`).join('');
+
+        bodyEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:700;color:#38bdf8;">🎬 Live Cinema Monitor (${dev.name})</span>
+            <span style="font-size:10.5px;color:${dev.poweredOn ? '#34d399' : '#f87171'};">${dev.poweredOn ? 'Layar 3D Sinkron' : 'PC Mati'}</span>
+          </div>
+          <div class="movie-preview-wrap">
+            <canvas id="insp-movie-canvas" width="320" height="180"></canvas>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:10px;">
+            <button class="btn active" style="flex:1;justify-content:center;" onclick="togglePcMoviePlay()">
+              ${scr.playing && dev.poweredOn ? '⏸ Pause Film' : '▶ Putar Film'}
+            </button>
+            <button class="btn" onclick="toggleDevicePower('${dev.id}')">
+              ${dev.poweredOn ? '⏻ Matikan PC' : '⏻ Nyalakan PC'}
+            </button>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Pilih Channel Film (Tampil langsung di Monitor 3D):</div>
+          <div class="channel-grid">${chOptions}</div>
+        `;
+      } else if (currentTab === 'cli') {
+        bodyEl.innerHTML = `<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Perintah: <b>show ip route</b>, <b>ping www.kelompoktelu.com</b>, <b>conf t</b>, <b>help</b></div>
           <div class="cli-box" id="cli-output">${escapeHtml(dev.cliLog)}</div>
           <div class="cli-input-row"><input id="cli-input" placeholder="Ketik Cisco CLI..." onkeydown="if(event.key==='Enter') runCliInput()" /><button class="btn active" onclick="runCliInput()">Kirim</button></div>
           <div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">
             <button class="btn" onclick="quickCli('show ip route')">sh ip route</button>
             <button class="btn" onclick="quickCli('show ip interface brief')">sh ip int br</button>
-            <button class="btn" onclick="quickCli('ping kelompoktelu.com')">ping domain</button>
+            <button class="btn" onclick="quickCli('ping www.kelompoktelu.com')">ping domain</button>
           </div>`;
         const box = document.getElementById('cli-output'); box.scrollTop = box.scrollHeight;
       } else if (currentTab === 'browser') {
-        const lastUrl = dev._lastUrl || 'http://kelompoktelu.com';
-        const lastHtml = dev._lastHtml || `<div style="text-align:center;color:#64748b;padding:28px 10px;"><b>Cisco Web Browser</b><br/><br/>Ketik URL (misal: <b>http://kelompoktelu.com</b>) lalu klik <b>Go</b>.</div>`;
+        const lastUrl = dev._lastUrl || 'http://www.kelompoktelu.com';
+        const lastHtml = dev._lastHtml || `<div style="text-align:center;color:#64748b;padding:28px 10px;"><b>Cisco Web Browser</b><br/><br/>Ketik URL (misal: <b>http://www.kelompoktelu.com</b>) lalu klik <b>Go</b>.</div>`;
         bodyEl.innerHTML = `<div class="browser-bar"><input class="field-input" id="pc-url-input" value="${escapeHtml(lastUrl)}" onkeydown="if(event.key==='Enter') browseFromPc()" /><button class="btn active" onclick="browseFromPc()">Go</button></div>
           <div class="browser-viewport">${lastHtml}</div>`;
       } else if (currentTab === 'cmd') {
-        dev._cmdLog = dev._cmdLog || `PC Command Line 1.0\nC:\\> Ketik: ipconfig, ipconfig /renew, nslookup kelompoktelu.com, ping kelompoktelu.com\n\n`;
+        dev._cmdLog = dev._cmdLog || `PC Command Line 1.0\nC:\\> Ketik: ipconfig, ipconfig /renew, nslookup www.kelompoktelu.com, ping www.kelompoktelu.com\n\n`;
         bodyEl.innerHTML = `<div class="cli-box" id="pc-cmd-out">${escapeHtml(dev._cmdLog)}</div>
-          <div class="cli-input-row"><input id="pc-cmd-in" placeholder="ping kelompoktelu.com" onkeydown="if(event.key==='Enter') runPcCmd()" /><button class="btn active" onclick="runPcCmd()">Run</button></div>
+          <div class="cli-input-row"><input id="pc-cmd-in" placeholder="ping www.kelompoktelu.com" onkeydown="if(event.key==='Enter') runPcCmd()" /><button class="btn active" onclick="runPcCmd()">Run</button></div>
           <div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">
             <button class="btn" onclick="quickPcCmd('ipconfig')">ipconfig</button>
-            <button class="btn" onclick="quickPcCmd('nslookup kelompoktelu.com')">nslookup</button>
-            <button class="btn" onclick="quickPcCmd('ping kelompoktelu.com')">ping domain</button>
+            <button class="btn" onclick="quickPcCmd('nslookup www.kelompoktelu.com')">nslookup</button>
+            <button class="btn" onclick="quickPcCmd('ping www.kelompoktelu.com')">ping domain</button>
           </div>`;
         const box = document.getElementById('pc-cmd-out'); box.scrollTop = box.scrollHeight;
       } else if (currentTab === 'config') {
@@ -613,29 +1197,29 @@
             <div class="field-group"><label>Subnet Mask</label><input class="field-input" id="cfg-mask" value="${escapeHtml(dev.mask)}" /></div>
             <div class="field-group"><label>Default Gateway</label><input class="field-input" id="cfg-gw" value="${escapeHtml(dev.gateway)}" placeholder="192.168.1.1" /></div>
             <div class="field-group"><label>DNS Server</label><input class="field-input" id="cfg-dns" value="${escapeHtml(dev.dns)}" placeholder="192.168.10.2" /></div>
-            <button class="btn active" style="width:100%;justify-content:center;" onclick="saveDeviceIpConfig()">?? Simpan Konfigurasi IP</button>`;
+            <button class="btn active" style="width:100%;justify-content:center;" onclick="saveDeviceIpConfig()">💾 Simpan Konfigurasi IP</button>`;
         } else if (dev.type === 'router') {
           const ifRows = Object.entries(dev.interfaces).map(([pName, info]) => `<div style="background:#0f172a;padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #1e293b;">
             <div style="display:flex;justify-content:space-between;margin-bottom:5px;"><b style="color:#38bdf8;">${pName}</b><label style="font-size:11px;"><input type="checkbox" id="if-up-${pName}" ${info.up?'checked':''}/> ON</label></div>
             <div style="display:flex;gap:6px;"><input class="field-input" id="if-ip-${pName}" value="${escapeHtml(info.ip)}" placeholder="IP Address" /><input class="field-input" id="if-mask-${pName}" value="${escapeHtml(info.mask)}" /></div></div>`).join('');
           bodyEl.innerHTML = `<div class="field-group"><label>Hostname</label><input class="field-input" id="cfg-name" value="${escapeHtml(dev.name)}" /></div>
             <div class="field-group"><label>DNS Name-Server</label><input class="field-input" id="cfg-r-dns" value="${escapeHtml(dev.nameServer)}" /></div>${ifRows}
-            <button class="btn active" style="width:100%;justify-content:center;" onclick="saveRouterInterfaces()">?? Terapkan Router</button>`;
+            <button class="btn active" style="width:100%;justify-content:center;" onclick="saveRouterInterfaces()">💾 Terapkan Router</button>`;
         }
       } else if (currentTab === 'services') {
         const recList = Object.entries(dev.dnsRecords || {}).map(([dom, ip]) => `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 8px;border-radius:6px;margin-bottom:4px;">
-          <span><b>${escapeHtml(dom)}</b> ? <span style="color:#34d399;">${escapeHtml(ip)}</span></span><button class="btn btn-danger" style="padding:2px 6px;" onclick="deleteDnsRecord('${escapeHtml(dom)}')">?</button></div>`).join('') || '<div style="color:#64748b;font-size:11px;">Belum ada A-Record.</div>';
-        bodyEl.innerHTML = `<div style="font-weight:700;color:#38bdf8;margin-bottom:6px;">?? DNS Server (A-Records)</div>${recList}
+          <span><b>${escapeHtml(dom)}</b> → <span style="color:#34d399;">${escapeHtml(ip)}</span></span><button class="btn btn-danger" style="padding:2px 6px;" onclick="deleteDnsRecord('${escapeHtml(dom)}')">✕</button></div>`).join('') || '<div style="color:#64748b;font-size:11px;">Belum ada A-Record.</div>';
+        bodyEl.innerHTML = `<div style="font-weight:700;color:#38bdf8;margin-bottom:6px;">🌐 DNS Server (A-Records)</div>${recList}
           <div style="display:flex;gap:5px;margin:8px 0 14px;"><input class="field-input" id="new-dns-dom" placeholder="domainbaru.com" /><input class="field-input" id="new-dns-ip" placeholder="192.168.10.2" /><button class="btn active" onclick="addDnsRecord()">+ Add</button></div>
-          <div style="font-weight:700;color:#a855f7;margin-bottom:6px;">?? HTTP Web Server (index.html)</div>
+          <div style="font-weight:700;color:#a855f7;margin-bottom:6px;">📄 HTTP Web Server (index.html)</div>
           <textarea class="field-textarea" id="srv-html-edit" rows="6">${escapeHtml(dev.htmlContent || '')}</textarea>
-          <button class="btn active" style="width:100%;justify-content:center;margin-top:6px;" onclick="saveServerHtml()">?? Simpan Halaman Web</button>`;
+          <button class="btn active" style="width:100%;justify-content:center;margin-top:6px;" onclick="saveServerHtml()">💾 Simpan Halaman Web</button>`;
       } else if (currentTab === 'links') {
         const devLinks = state.links.filter(l => l.a === dev.id || l.b === dev.id);
         const listHtml = devLinks.map(l => {
           const otherId = l.a === dev.id ? l.b : l.a, myP = l.a === dev.id ? l.portA : l.portB, otherP = l.a === dev.id ? l.portB : l.portA;
           return `<div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:6px 8px;border-radius:6px;margin-bottom:4px;">
-            <span><b>${myP}</b> ? ${state.devices[otherId]?.name} (${otherP})</span><button class="btn btn-danger" style="padding:2px 6px;" onclick="removeLink('${l.id}')">Putus</button></div>`;
+            <span><b>${myP}</b> ↔ ${state.devices[otherId]?.name} (${otherP})</span><button class="btn btn-danger" style="padding:2px 6px;" onclick="removeLink('${l.id}')">Putus</button></div>`;
         }).join('') || '<div style="color:#64748b;">Tidak ada kabel terhubung.</div>';
         bodyEl.innerHTML = `<div style="margin-bottom:8px;color:#94a3b8;font-size:11.5px;">Port: ${Object.keys(dev.ports).map(p => `<span class="port-badge">${p}: ${dev.ports[p]?'Terhubung':'Kosong'}</span>`).join(' ')}</div>
           ${listHtml}<button class="btn active" style="width:100%;justify-content:center;margin-top:8px;" onclick="setToolMode('cable');closeInspector();">+ Tambah Kabel Baru</button>`;
@@ -649,6 +1233,11 @@
       if (!dev || !inp || !inp.value.trim()) return;
       const cmd = inp.value.trim();
       dev.cliLog += `${dev.name}> ${cmd}\n`;
+      if (!dev.poweredOn) {
+        dev.cliLog += `[Perangkat dalam keadaan MATI / OFF. Klik tombol Power untuk menyalakan.]\n\n`;
+        renderInspector();
+        return;
+      }
       if (cmd === 'help') {
         dev.cliLog += `Perintah: show ip route, show ip interface brief, ping <target>, conf t\n`;
       } else if (cmd === 'show ip interface brief') {
@@ -661,7 +1250,7 @@
         if (!res.ok) dev.cliLog += `Ping gagal: ${res.reason}\n`;
         else {
           const tr = traceRoutePath(dev, res.ip);
-          if (tr.ok) { animatePacket(tr.path, 0x38bdf8); dev.cliLog += `Sending 5 ICMP Echos to ${res.ip}: !!!!! (100%)\n`; }
+          if (tr.ok) { animatePacket(tr.path, 0x38bdf8, tr.hops); dev.cliLog += `Sending 5 ICMP Echos to ${res.ip}: !!!!! (100%)\n`; }
           else dev.cliLog += `Request timed out: ${tr.reason}\n`;
         }
       } else if (cmd === 'conf t') {
@@ -674,14 +1263,15 @@
     function browseFromPc() {
       const dev = state.devices[state.selectedId], urlInp = document.getElementById('pc-url-input');
       if (!dev || !urlInp) return;
+      if (!dev.poweredOn) { showToast('PC dalam keadaan mati (OFF).'); return; }
       const url = urlInp.value.trim(); dev._lastUrl = url;
       const res = resolveDomain(dev, url);
       if (!res.ok) { dev._lastHtml = `<div style="color:#dc2626;padding:12px;"><b>ERR_NAME_NOT_RESOLVED</b><br/>${res.reason}</div>`; renderInspector(); return; }
       const tr = traceRoutePath(dev, res.ip);
       if (!tr.ok) { dev._lastHtml = `<div style="color:#dc2626;padding:12px;"><b>ERR_CONNECTION_TIMED_OUT</b><br/>${tr.reason}</div>`; renderInspector(); return; }
-      animatePacket(tr.path, 0xa855f7);
-      const srv = Object.values(state.devices).find(d => d.type === 'server' && d.ip === res.ip);
-      dev._lastHtml = srv ? srv.htmlContent : `<div style="color:#dc2626;padding:12px;"><b>404 Not Found</b><br/>Host ${res.ip} bukan Web Server.</div>`;
+      animatePacket(tr.path, 0xa855f7, tr.hops);
+      const srv = Object.values(state.devices).find(d => d.type === 'server' && d.ip === res.ip && d.poweredOn);
+      dev._lastHtml = srv ? srv.htmlContent : `<div style="color:#dc2626;padding:12px;"><b>404 Not Found</b><br/>Host ${res.ip} bukan Web Server atau sedang mati.</div>`;
       renderInspector();
     }
 
@@ -689,11 +1279,12 @@
     function runPcCmd() {
       const dev = state.devices[state.selectedId], inp = document.getElementById('pc-cmd-in');
       if (!dev || !inp || !inp.value.trim()) return;
+      if (!dev.poweredOn) { showToast('PC dalam keadaan mati (OFF).'); return; }
       const cmd = inp.value.trim(); dev._cmdLog += `C:\\> ${cmd}\n`;
       if (cmd === 'ipconfig') dev._cmdLog += `IPv4: ${dev.ip || '0.0.0.0'} | Mask: ${dev.mask} | GW: ${dev.gateway || '-'} | DNS: ${dev.dns || '-'}\n`;
       else if (cmd === 'ipconfig /renew') {
         const d = requestDhcp(dev);
-        if (d.ok) { animatePacket(d.path, 0x34d399); dev._cmdLog += `DHCP Sukses! IP: ${dev.ip}\n`; } else dev._cmdLog += `DHCP Gagal: ${d.reason}\n`;
+        if (d.ok) { animatePacket(d.path, 0x34d399, d.hops); dev._cmdLog += `DHCP Sukses! IP: ${dev.ip}\n`; } else dev._cmdLog += `DHCP Gagal: ${d.reason}\n`;
       } else if (cmd.startsWith('nslookup ')) {
         const r = resolveDomain(dev, cmd.slice(9).trim());
         dev._cmdLog += r.ok ? `Address: ${r.ip}\n` : `DNS Error: ${r.reason}\n`;
@@ -702,7 +1293,7 @@
         if (!r.ok) dev._cmdLog += `Host tidak ditemukan: ${r.reason}\n`;
         else {
           const tr = traceRoutePath(dev, r.ip);
-          if (tr.ok) { animatePacket(tr.path, 0x38bdf8); dev._cmdLog += `Reply from ${r.ip}: bytes=32 time<1ms TTL=128\n`; }
+          if (tr.ok) { animatePacket(tr.path, 0x38bdf8, tr.hops); dev._cmdLog += `Reply from ${r.ip}: bytes=32 time<1ms TTL=128\n`; }
           else dev._cmdLog += `Destination unreachable: ${tr.reason}\n`;
         }
       } else dev._cmdLog += `Perintah tidak dikenali.\n`;
@@ -716,7 +1307,7 @@
       dev.ipMode = mode;
       if (mode === 'dhcp') {
         const d = requestDhcp(dev);
-        if (d.ok) { animatePacket(d.path, 0x34d399); showToast(`DHCP IP: ${dev.ip}`); } else showToast(d.reason);
+        if (d.ok) { animatePacket(d.path, 0x34d399, d.hops); showToast(`DHCP IP: ${dev.ip}`); } else showToast(d.reason);
       }
       renderInspector();
     }
@@ -728,7 +1319,7 @@
       dev.mask = document.getElementById('cfg-mask').value.trim();
       dev.gateway = document.getElementById('cfg-gw').value.trim();
       dev.dns = document.getElementById('cfg-dns').value.trim();
-      if (dev.labelEl) dev.labelEl.textContent = dev.name;
+      if (dev.labelEl) dev.labelEl.textContent = dev.poweredOn ? dev.name : `${dev.name} [OFF]`;
       document.getElementById('insp-title').textContent = dev.name;
       showToast('Konfigurasi IP disimpan!');
     }
@@ -742,7 +1333,8 @@
         dev.interfaces[p].ip = document.getElementById(`if-ip-${p}`).value.trim();
         dev.interfaces[p].mask = document.getElementById(`if-mask-${p}`).value.trim();
       });
-      if (dev.labelEl) dev.labelEl.textContent = dev.name;
+      updateDeviceHardwareVisuals(dev);
+      if (dev.labelEl) dev.labelEl.textContent = dev.poweredOn ? dev.name : `${dev.name} [OFF]`;
       document.getElementById('insp-title').textContent = dev.name;
       showToast('Konfigurasi Router diterapkan!');
     }
@@ -775,9 +1367,11 @@
       showToast(`Mode: ${mode === 'cable' ? 'Pasang Kabel (Klik 2 Perangkat)' : 'Pilih / Inspeksi'}`);
     }
 
-    // ================= RAYCASTER KLIK 3D =================
+    // ================= RAYCASTER KLIK & HOVER 3D =================
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
+    const tooltipEl = document.getElementById('hover-tooltip');
+    let hoveredDevId = null;
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
       mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -786,13 +1380,59 @@
       const meshes = Object.values(state.devices).map(d => d.mesh);
       const hits = raycaster.intersectObjects(meshes, true);
       if (hits.length > 0) {
-        let obj = hits[0].object;
+        let hitObj = hits[0].object;
+        const clickedPowerBtn = Boolean(hitObj.userData && hitObj.userData.isPowerBtn);
+        let obj = hitObj;
         while (obj && !obj.userData.deviceId) obj = obj.parent;
         if (obj && obj.userData.deviceId) {
-          if (state.toolMode === 'cable') handleCableClick(obj.userData.deviceId);
-          else openInspector(obj.userData.deviceId);
+          if (clickedPowerBtn) {
+            toggleDevicePower(obj.userData.deviceId);
+          } else if (state.toolMode === 'cable') {
+            handleCableClick(obj.userData.deviceId);
+          } else {
+            openInspector(obj.userData.deviceId);
+          }
         }
       }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const meshes = Object.values(state.devices).map(d => d.mesh);
+      const hits = raycaster.intersectObjects(meshes, true);
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.deviceId) obj = obj.parent;
+        const dev = obj ? state.devices[obj.userData.deviceId] : null;
+        if (dev) {
+          renderer.domElement.style.cursor = 'pointer';
+          if (hoveredDevId && hoveredDevId !== dev.id && state.devices[hoveredDevId]) {
+            state.devices[hoveredDevId].mesh.scale.set(1, 1, 1);
+          }
+          hoveredDevId = dev.id;
+          dev.mesh.scale.set(1.03, 1.03, 1.03);
+          const activePorts = Object.keys(dev.ports).filter(p => dev.ports[p]).length;
+          const ipInfo = dev.type === 'router'
+            ? Object.entries(dev.interfaces).filter(([, v]) => v.ip).map(([k, v]) => `${k}: ${v.ip}`).join(' | ')
+            : (dev.ip || 'No IP');
+          const movieNote = dev.type === 'pc' && dev.poweredOn
+            ? `<br/><span style="color:#f472b6;">🎬 ${MOVIE_CHANNELS[dev.movieScreen.channel].title}</span>`
+            : '';
+          tooltipEl.innerHTML = `<b>${escapeHtml(dev.name)}</b> (${dev.poweredOn ? '<span style="color:#34d399">ON</span>' : '<span style="color:#f87171">OFF</span>'})<br/><span style="color:#94a3b8">${escapeHtml(ipInfo)} • Port Aktif: ${activePorts}</span>${movieNote}`;
+          tooltipEl.style.left = `${e.clientX + 14}px`;
+          tooltipEl.style.top = `${e.clientY + 14}px`;
+          tooltipEl.style.display = 'block';
+          return;
+        }
+      }
+      renderer.domElement.style.cursor = 'default';
+      if (hoveredDevId && state.devices[hoveredDevId]) {
+        state.devices[hoveredDevId].mesh.scale.set(1, 1, 1);
+        hoveredDevId = null;
+      }
+      tooltipEl.style.display = 'none';
     });
 
     window.addEventListener('resize', () => {
@@ -806,8 +1446,6 @@
     function loadPresetTopology() {
       clearTopology();
 
-      // Susunan mengikuti diagram referensi: 4 router backbone, 5 switch akses,
-      // 12 PC klien, serta 2 server (Web dan DNS).
       const routers = [
         addDevice('router', -9, -4),
         addDevice('router', -3, -4),
@@ -849,41 +1487,36 @@
         sw.labelEl.textContent = sw.name;
       });
 
-      // Backbone dan akses LAN mengikuti tabel IP serta CLI pada PPT Kelompok 3.
       const backbone = [
-        [routers[0], 'Gig0/1', routers[1], 'Gig0/1', 0x34d399], // BGP 10.10.10.0/30
-        [routers[1], 'Gig0/2', routers[2], 'Gig0/2', 0x3b82f6], // OSPF 20.20.20.0/30
-        [routers[2], 'Gig0/1', routers[3], 'Gig0/2', 0xf59e0b]  // Static 30.30.30.0/30
+        [routers[0], 'Gig0/1', routers[1], 'Gig0/1', 0x34d399],
+        [routers[1], 'Gig0/2', routers[2], 'Gig0/2', 0x3b82f6],
+        [routers[2], 'Gig0/1', routers[3], 'Gig0/2', 0xf59e0b]
       ];
       backbone.forEach(([a, pa, b, pb, color]) => {
-        if (connectDevices(a.id, pa, b.id, pb)) state.links[state.links.length - 1].line.material.color.setHex(color);
+        connectDevices(a.id, pa, b.id, pb, color);
       });
 
-      // Switch0 = server; Switch1 = PC1-3; Switch2 = PC6-8;
-      // Switch3 = PC9-11; Switch4 = PC12-14 (sesuai tabel PPT).
       const access = [
         [0,0,'Gig0/0'], [0,4,'Gig0/2'], [1,1,'Gig0/0'],
         [3,2,'Gig0/1'], [3,3,'Gig0/0']
       ];
-      access.forEach(([ri, si, port]) => connectDevices(routers[ri].id, port, switches[si].id, 'Fa0/1'));
+      access.forEach(([ri, si, port]) => connectDevices(routers[ri].id, port, switches[si].id, 'Fa0/1', 0x38bdf8));
 
       const swForGroup = [4,1,2,3];
       pcGroups.forEach((_, gi) => {
         const sw = switches[swForGroup[gi]];
-        for (let j = 0; j < 3; j++) connectDevices(sw.id, `Fa0/${j + 2}`, pcs[gi * 3 + j].id, 'Eth0');
+        for (let j = 0; j < 3; j++) connectDevices(sw.id, `Fa0/${j + 2}`, pcs[gi * 3 + j].id, 'Eth0', 0x64748b);
       });
-      connectDevices(switches[0].id, 'Fa0/2', web.id, 'Eth0');
-      connectDevices(switches[0].id, 'Fa0/3', dns.id, 'Eth0');
+      connectDevices(switches[0].id, 'Fa0/2', web.id, 'Eth0', 0x818cf8);
+      connectDevices(switches[0].id, 'Fa0/3', dns.id, 'Eth0', 0x34d399);
 
       const mask24 = '255.255.255.0', mask30 = '255.255.255.252';
-      // Server sesuai PPT: Web .2 dan DNS .3, gateway .1.
       Object.assign(web, { ipMode:'static', ip:'192.168.10.2', mask:mask24, gateway:'192.168.10.1', dns:'192.168.10.3' });
       Object.assign(dns, { ipMode:'static', ip:'192.168.10.3', mask:mask24, gateway:'192.168.10.1', dns:'192.168.10.3' });
       dns.dnsRecords = { 'www.kelompoktelu.com':'192.168.10.2' };
       web.htmlContent = `<div style="font-family:sans-serif;padding:14px;text-align:center;color:#0f172a"><h3>WEB SERVER KELOMPOK 3</h3><p>SMK Al-Kautsar Purwokerto</p><p>www.kelompoktelu.com</p><p>HTTP / HTTPS aktif</p></div>`;
       dns.htmlContent = '';
 
-      // Alamat interface router persis seperti tabel PPT.
       const setIf = (r, pName, ip, mask=mask24, up=true) => Object.assign(r.interfaces[pName], {ip, mask, up});
       setIf(routers[0], 'Gig0/0', '192.168.10.1', mask24, true);
       setIf(routers[0], 'Gig0/1', '10.10.10.1', mask30, true);
@@ -901,15 +1534,13 @@
       setIf(routers[3], 'Gig0/1', '192.168.40.1', mask24, true);
       setIf(routers[3], 'Gig0/2', '30.30.30.2', mask30, true);
       routers[3].nameServer='192.168.10.3';
+      routers.forEach(r => updateDeviceHardwareVisuals(r));
 
-      // DHCP pool dan konfigurasi routing dari PPT dimuat ke tab Cisco CLI.
       routers[0].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router0\nRouter0(config)# interface Gig0/0\n ip address 192.168.10.1 255.255.255.0\n no shutdown\n exit\nRouter0(config)# interface Gig0/2\n ip address 192.168.20.1 255.255.255.0\n no shutdown\n exit\nRouter0(config)# interface Gig0/1\n ip address 10.10.10.1 255.255.255.252\n no shutdown\n exit\nRouter0(config)# ip dhcp excluded-address 192.168.20.1\nRouter0(config)# ip dhcp pool lan1\n network 192.168.20.0 255.255.255.0\n default-router 192.168.20.1\n dns-server 192.168.10.3\n exit\nRouter0(config)# router bgp 100\n neighbor 10.10.10.2 remote-as 200\n network 192.168.10.0 mask 255.255.255.0\n network 192.168.20.0 mask 255.255.255.0\n network 10.10.10.0 mask 255.255.255.252\n end\nRouter0# write memory\n`;
       routers[1].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router1\nRouter1(config)# interface Gig0/1\n ip address 10.10.10.2 255.255.255.252\n no shutdown\n exit\nRouter1(config)# interface Gig0/0\n ip address 192.168.30.1 255.255.255.0\n no shutdown\n exit\nRouter1(config)# interface Gig0/2\n ip address 20.20.20.1 255.255.255.252\n no shutdown\n exit\nRouter1(config)# ip dhcp excluded-address 192.168.30.1\nRouter1(config)# ip dhcp pool lan2\n network 192.168.30.0 255.255.255.0\n default-router 192.168.30.1\n dns-server 192.168.10.3\n exit\nRouter1(config)# router bgp 200\n neighbor 10.10.10.1 remote-as 100\n network 192.168.30.0 mask 255.255.255.0\n redistribute connected\n redistribute ospf 1 match internal external 1 external 2\n exit\nRouter1(config)# router ospf 1\n network 20.20.20.0 0.0.0.3 area 0\n network 192.168.30.0 0.0.0.255 area 0\n redistribute bgp 200 subnets\n end\nRouter1# write memory\n`;
       routers[2].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router2\nRouter2(config)# interface Gig0/2\n ip address 20.20.20.2 255.255.255.252\n no shutdown\n exit\nRouter2(config)# interface Gig0/1\n ip address 30.30.30.1 255.255.255.252\n no shutdown\n exit\nRouter2(config)# ip route 192.168.40.0 255.255.255.0 30.30.30.2\nRouter2(config)# ip route 192.168.50.0 255.255.255.0 30.30.30.2\nRouter2(config)# router ospf 1\n network 20.20.20.0 0.0.0.3 area 0\n network 30.30.30.0 0.0.0.3 area 0\n redistribute static subnets\n end\nRouter2# write memory\n`;
       routers[3].cliLog = `Router> enable\nRouter# configure terminal\nRouter(config)# hostname Router3\nRouter3(config)# interface Gig0/2\n ip address 30.30.30.2 255.255.255.252\n no shutdown\n exit\nRouter3(config)# interface Gig0/1\n ip address 192.168.40.1 255.255.255.0\n no shutdown\n exit\nRouter3(config)# interface Gig0/0\n ip address 192.168.50.1 255.255.255.0\n no shutdown\n exit\nRouter3(config)# ip route 0.0.0.0 0.0.0.0 30.30.30.1\nRouter3# copy running-config startup-config\nRouter3# show ip route\n`;
 
-      // Lease contoh untuk klien DHCP dan alamat statis pada LAN Router3.
-      // Rentang DHCP tidak dirinci per-host di PPT; .2-.4 dipakai sebagai lease simulasi.
       const leaseSets = [
         {start:0, net:'192.168.20.', gw:'192.168.20.1', dns:'192.168.10.3', mode:'dhcp'},
         {start:3, net:'192.168.30.', gw:'192.168.30.1', dns:'192.168.10.3', mode:'dhcp'},
@@ -917,27 +1548,23 @@
         {start:9, net:'192.168.50.', gw:'192.168.50.1', dns:'192.168.10.3', mode:'static'}
       ];
       leaseSets.forEach(g => {
-        for (let j=0;j<3;j++) {
-          const pc=pcs[g.start+j];
+        for (let j = 0; j < 3; j++) {
+          const pc = pcs[g.start + j];
           Object.assign(pc, {ipMode:g.mode, ip:g.net+(j+2), mask:mask24, gateway:g.gw, dns:g.dns});
         }
       });
-      pcs[0].ipMode = pcs[0].ipMode; // DHCP group PC12-PC14
 
-      // Label port aktif dan identitas layanan.
       switches.forEach((sw, i) => { sw.role = ['Switch server','Switch LAN Router1 / PC1-PC3','Switch LAN Router3 / PC6-PC8','Switch LAN Router3 / PC9-PC11','Switch LAN Router0 / PC12-PC14'][i]; });
       switches.forEach((sw, i) => { sw.cliLog = `${sw.name} • Pemetaan port sesuai topologi PPT\nFa0/1 : Uplink ke router\n${i===0 ? 'Fa0/2 : Web Server\nFa0/3 : DNS Server' : i===1 ? 'Fa0/2 : PC1\nFa0/3 : PC2\nFa0/4 : PC3' : i===2 ? 'Fa0/2 : PC6\nFa0/3 : PC7\nFa0/4 : PC8' : i===3 ? 'Fa0/2 : PC9\nFa0/3 : PC10\nFa0/4 : PC11' : 'Fa0/2 : PC12\nFa0/3 : PC13\nFa0/4 : PC14'}\nCatatan: PPT tidak mencantumkan perintah konfigurasi CLI switch.`; });
 
-      // Panel petunjuk seperti tampilan referensi.
       if (!guideBoxEl) {
         guideBoxEl = document.createElement('div');
         guideBoxEl.style.cssText = 'position:absolute;bottom:14px;left:14px;max-width:560px;background:rgba(15,23,42,.92);border:1px solid #1e293b;border-radius:10px;padding:9px 12px;font-size:11px;color:#e2e8f0;z-index:25;backdrop-filter:blur(8px);';
         container.appendChild(guideBoxEl);
       }
       guideBoxEl.style.display = 'block';
-      guideBoxEl.innerHTML = `<div style="display:flex;gap:12px;flex-wrap:wrap;line-height:1.6"><span><b style="color:#34d399">¦</b> Jalur BGP (10.10.10.0/30)</span><span><b style="color:#3b82f6">¦</b> Jalur OSPF (20.20.20.0/30)</span><span><b style="color:#f59e0b">¦</b> Jalur Static (30.30.30.0/30)</span><span><b style="color:#94a3b8">¦</b> Kabel Akses LAN</span></div>`;
+      guideBoxEl.innerHTML = `<div style="display:flex;gap:12px;flex-wrap:wrap;line-height:1.6"><span><b style="color:#34d399">━</b> Jalur BGP (10.10.10.0/30)</span><span><b style="color:#3b82f6">━</b> Jalur OSPF (20.20.20.0/30)</span><span><b style="color:#f59e0b">━</b> Jalur Static (30.30.30.0/30)</span><span><b style="color:#94a3b8">━</b> Kabel Akses LAN</span></div>`;
 
-      // Kamera dibuat lebih lebar agar seluruh topologi terlihat saat pertama dibuka.
       camera.position.set(0, 20, 28);
       controls.target.set(0, 0, 0);
       controls.update();
@@ -949,23 +1576,78 @@
     // ================= RENDER LOOP =================
     function animate() {
       requestAnimationFrame(animate);
+      const now = Date.now();
+      const timeSec = now * 0.001;
       controls.update();
+
       if (holoMonument && holoMonument.userData.orbitRing) holoMonument.userData.orbitRing.rotation.z += 0.008;
-      if (holoMonument && holoMonument.userData.baseRing) holoMonument.userData.baseRing.material.opacity = 0.72 + Math.sin(Date.now() * 0.002) * 0.22;
+      if (holoMonument && holoMonument.userData.baseRing) holoMonument.userData.baseRing.material.opacity = 0.72 + Math.sin(now * 0.002) * 0.22;
+
+      if (state.autoTraffic && now - state.lastTrafficTick > 1650) {
+        state.lastTrafficTick = now;
+        const activePcs = Object.values(state.devices).filter(d => d.type === 'pc' && d.poweredOn && d.ip);
+        const activeServers = Object.values(state.devices).filter(d => d.type === 'server' && d.poweredOn && d.ip);
+        if (activePcs.length > 0 && activeServers.length > 0) {
+          const rndPc = activePcs[Math.floor(Math.random() * activePcs.length)];
+          const rndSrv = activeServers[Math.floor(Math.random() * activeServers.length)];
+          const tr = traceRoutePath(rndPc, rndSrv.ip);
+          if (tr.ok) {
+            animatePacket(tr.path, rndSrv.name.includes('DNS') ? 0x34d399 : 0x38bdf8, tr.hops);
+          }
+        }
+      }
+
+      Object.values(state.devices).forEach(dev => {
+        if (dev.type === 'pc' && dev.movieScreen) {
+          renderMovieFrame(dev, timeSec);
+          if (state.selectedId === dev.id && currentTab === 'media') {
+            const inspCanvas = document.getElementById('insp-movie-canvas');
+            if (inspCanvas) {
+              const ictx = inspCanvas.getContext('2d');
+              ictx.drawImage(dev.movieScreen.canvas, 0, 0, inspCanvas.width, inspCanvas.height);
+            }
+          }
+        }
+
+        const portLeds = dev.mesh.userData.portLeds || {};
+        Object.entries(portLeds).forEach(([pName, led]) => {
+          const linked = Boolean(dev.ports[pName]);
+          const ifUp = dev.type !== 'router' || !dev.interfaces[pName] || dev.interfaces[pName].up;
+          if (!dev.poweredOn || !linked || !ifUp) {
+            led.material.color.setHex(0x1e293b);
+          } else if ((dev.portBlinkTimers[pName] || 0) > now) {
+            led.material.color.setHex(Math.floor(now / 65) % 2 === 0 ? 0xfacc15 : 0x34d399);
+          } else {
+            led.material.color.setHex(0x10b981);
+          }
+        });
+
+        if (dev.type === 'server' && dev.poweredOn && dev.mesh.userData.activityLeds) {
+          dev.mesh.userData.activityLeds.forEach((led, idx) => {
+            const pulse = Math.sin(now * 0.012 + idx * 1.7) > 0.2;
+            led.material.color.setHex(pulse ? 0x38bdf8 : 0x0f172a);
+          });
+        }
+      });
 
       for (let i = state.packets.length - 1; i >= 0; i--) {
         const p = state.packets[i];
         p.progress += 0.035;
         if (p.progress >= 1) {
-          p.progress = 0; p.seg++;
-          if (p.seg >= p.path.length - 1) { scene.remove(p.mesh); state.packets.splice(i, 1); continue; }
+          p.progress = 0;
+          p.seg++;
+          if (p.seg >= p.path.length - 1) {
+            scene.remove(p.mesh);
+            state.packets.splice(i, 1);
+            continue;
+          }
         }
         p.mesh.position.lerpVectors(p.path[p.seg], p.path[p.seg + 1], p.progress);
       }
 
       Object.values(state.devices).forEach(dev => {
         const pos = dev.mesh.position.clone();
-        pos.y += 2.1;
+        pos.y += dev.type === 'server' ? 2.45 : (dev.type === 'pc' ? 1.55 : 1.15);
         pos.project(camera);
         dev.labelEl.style.left = `${(pos.x * 0.5 + 0.5) * window.innerWidth}px`;
         dev.labelEl.style.top = `${(-(pos.y * 0.5) + 0.5) * window.innerHeight}px`;
@@ -973,7 +1655,10 @@
 
       renderer.render(scene, camera);
     }
-    animate();
+
+    window.addEventListener('load', () => {
+      animate();
+    });
   </script>
 </div>
 </body>
