@@ -1,209 +1,497 @@
-
-import streamlit as st
-import pandas as pd
-import pydeck as pdk
-import hashlib
-import secrets
-import string
-import random
-
-# ==========================================================
-# KONFIGURASI HALAMAN & TEMA HOLOGRAM FUTURISTIK
-# ==========================================================
-st.set_page_config(
-    page_title="HOLOGRAM SOC — SMK Al Kautsar Purwokerto",
-    page_icon="🌐",
-    layout="wide"
-)
-
-# Injeksi CSS untuk efek Hologram Neon Cyan
-st.markdown("""
-<style>
-    .stApp {
-        background: radial-gradient(circle at top, #071921 0%, #02080d 100%);
-        color: #00f5d4;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOC Hologram — SMK Al Kautsar Purwokerto</title>
+  <!-- Library Peta Interaktif Leaflet.js -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Library QR Code Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --cyan: #00f3ff;
+      --cyan-dim: rgba(0, 243, 255, 0.15);
+      --red: #ff2a55;
+      --green: #00ff88;
+      --bg: #030914;
+      --panel: rgba(6, 20, 40, 0.82);
     }
-    h1, h2, h3, h4 {
-        color: #00f5d4 !important;
-        text-shadow: 0 0 10px rgba(0, 245, 212, 0.7);
-        font-family: 'Courier New', monospace;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; }
+    body {
+      background-color: var(--bg);
+      color: var(--cyan);
+      overflow-x: hidden;
+      min-height: 100vh;
     }
-    .stMetric {
-        background: rgba(0, 245, 212, 0.06);
-        border: 1px solid #00f5d4;
-        border-radius: 10px;
-        padding: 12px;
-        box-shadow: 0 0 15px rgba(0, 245, 212, 0.25);
+    /* Efek Matrix Rain di Latar Belakang */
+    #matrixCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: -1;
+      opacity: 0.22;
     }
-    div[data-testid="stSidebar"] {
-        background-color: #030d14;
-        border-right: 1px solid #00f5d4;
+    /* Efek Garis Scanline Hologram */
+    .scanline {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,243,255,0.03) 50%, rgba(0,243,255,0.03));
+      background-size: 100% 4px;
+      pointer-events: none;
+      z-index: 999;
     }
-    .holo-box {
-        background: rgba(0, 245, 212, 0.05);
-        border: 1px solid #00bbf9;
-        border-left: 5px solid #00f5d4;
-        padding: 15px;
-        border-radius: 8px;
-        box-shadow: 0 0 12px rgba(0, 187, 249, 0.3);
-        margin-bottom: 12px;
-        color: #e0fbfc;
+    header {
+      text-align: center;
+      padding: 18px;
+      border-bottom: 2px solid var(--cyan);
+      background: var(--panel);
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.3);
     }
-</style>
-""", unsafe_allow_html=True)
+    header h1 {
+      font-size: 1.7rem;
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px var(--cyan);
+    }
+    header p { font-size: 0.9rem; color: #8be9fd; margin-top: 5px; }
 
-# Koordinat Pusat Pertahanan: SMK Al Kautsar Purwokerto, Banyumas, Jawa Tengah
-LAT_TARGET = -7.4244
-LON_TARGET = 109.2302
+    /* Navigasi Tab Hologram */
+    .tabs {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 15px;
+      background: rgba(2, 10, 24, 0.9);
+      border-bottom: 1px solid var(--cyan-dim);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 10px 18px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+      box-shadow: inset 0 0 8px var(--cyan-dim);
+    }
+    .tab-btn:hover, .tab-btn.active {
+      background: var(--cyan);
+      color: #000;
+      box-shadow: 0 0 15px var(--cyan);
+    }
 
-# Data Sumber Serangan (Luar Pulau & Luar Negeri)
-SUMBER_SERANGAN = [
-    {"kota": "Medan, Sumatera Utara (Luar Pulau)", "lat": 3.5952, "lon": 98.6722, "jenis": "DDoS Flood", "ip": "103.145.22.18"},
-    {"kota": "Makassar, Sulawesi Selatan (Luar Pulau)", "lat": -5.1477, "lon": 119.4327, "jenis": "SQL Injection", "ip": "114.79.45.90"},
-    {"kota": "Balikpapan, Kalimantan Timur (Luar Pulau)", "lat": -1.2379, "lon": 116.8529, "jenis": "Brute-Force SSH", "ip": "36.82.110.44"},
-    {"kota": "Jayapura, Papua (Luar Pulau)", "lat": -2.5916, "lon": 140.6690, "jenis": "Port Scanning", "ip": "180.252.88.12"},
-    {"kota": "Moskow, Rusia (Luar Negeri)", "lat": 55.7558, "lon": 37.6173, "jenis": "Ransomware Payload", "ip": "185.220.101.4"},
-    {"kota": "Beijing, Tiongkok (Luar Negeri)", "lat": 39.9042, "lon": 116.4074, "jenis": "Zero-Day Exploit", "ip": "223.5.5.89"},
-    {"kota": "New York, Amerika Serikat (Luar Negeri)", "lat": 40.7128, "lon": -74.0060, "jenis": "Cloud API Hijack", "ip": "192.0.2.146"},
-    {"kota": "Sao Paulo, Brasil (Luar Negeri)", "lat": -23.5505, "lon": -46.6333, "jenis": "Credential Stuffing", "ip": "200.147.67.142"},
-]
+    .container { max-width: 1280px; margin: 20px auto; padding: 0 15px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-# Header Utama Hologram
-st.title("🌐 HOLOGRAM CYBER DEFENSE & CLOUD COMMAND CENTER")
-st.markdown("**NODE PUSAT:** SMK Al Kautsar Purwokerto, Banyumas, Jawa Tengah (`-7.4244, 109.2302`) | **ENKRIPSI:** AES-256 & TLS 1.3")
-st.divider()
+    .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
 
-# Sidebar Kontrol Hologram
-st.sidebar.header("🛸 KENDALI HOLOGRAM SOC")
-firewall_aktif = st.sidebar.toggle("🛡️ Cloud WAF & IPS Auto-Block", value=True)
-cloud_iam_mfa = st.sidebar.toggle("🔑 Cloud IAM Multi-Factor Auth (MFA)", value=True)
-jumlah_serangan = st.sidebar.slider("Jumlah Titik Peretas Global:", 2, 8, 6)
-if st.sidebar.button("⚡ PINDAI & SIMULASI SERANGAN BARU", type="primary"):
-    st.session_state.serangan = random.sample(SUMBER_SERANGAN, jumlah_serangan)
+    .holo-card {
+      background: var(--panel);
+      border: 1px solid var(--cyan);
+      border-radius: 6px;
+      padding: 18px;
+      box-shadow: 0 0 15px rgba(0, 243, 255, 0.15), inset 0 0 12px rgba(0, 243, 255, 0.08);
+      margin-bottom: 20px;
+    }
+    .holo-card h2 {
+      font-size: 1.15rem;
+      border-bottom: 1px dashed var(--cyan);
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      text-shadow: 0 0 6px var(--cyan);
+    }
 
-if "serangan" not in st.session_state:
-    st.session_state.serangan = random.sample(SUMBER_SERANGAN, 5)
+    #map { height: 430px; width: 100%; border: 1px solid var(--cyan); border-radius: 4px; background: #020813; }
 
-# Metrik Status Real-Time
-m1, m2, m3, m4 = st.columns(4)
-m1.metric("ANCAMAN TERDETEKSI", f"{len(st.session_state.serangan)} NODE", "Global & Antar-Pulau")
-m2.metric("PERTAHANAN PERIMETER", "TERKUNCI (WAF)" if firewall_aktif else "TERBUKA (RENTAN)", "Aktif" if firewall_aktif else "-Bahaya", delta_color="normal" if firewall_aktif else "inverse")
-m3.metric("KEAMANAN CLOUD IAM", "MFA ENFORCED" if cloud_iam_mfa else "SINGLE PASSWORD", "Aman" if cloud_iam_mfa else "-Risiko Tinggi", delta_color="normal" if cloud_iam_mfa else "inverse")
-m4.metric("SERVER PURWOKERTO", "100% OPTIMAL" if (firewall_aktif and cloud_iam_mfa) else "KRITIS / DISERANG")
+    .btn-action {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-right: 8px;
+      margin-top: 8px;
+      transition: 0.2s;
+    }
+    .btn-action:hover { background: var(--cyan); color: #000; box-shadow: 0 0 12px var(--cyan); }
+    .btn-danger { border-color: var(--red); color: var(--red); background: rgba(255, 42, 85, 0.15); }
+    .btn-danger:hover { background: var(--red); color: #fff; box-shadow: 0 0 15px var(--red); }
 
-# Tab Navigasi Hologram
-tab_peta, tab_cloud, tab_kripto = st.tabs([
-    "🌍 1. Peta Hologram Serangan Global",
-    "☁️ 2. Simulasi Cloud Security (IAM & Storage)",
-    "🔐 3. Enkripsi & Token Keamanan"
-])
+    .log-box {
+      background: #01050c;
+      border: 1px solid #0e4a66;
+      height: 220px;
+      overflow-y: auto;
+      padding: 10px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    .log-danger { color: var(--red); }
+    .log-safe { color: var(--green); }
 
-# ==========================================================
-# TAB 1: PETA HOLOGRAM SERANGAN SIBER KE PURWOKERTO
-# ==========================================================
-with tab_peta:
-    st.subheader("📡 Proyeksi Hologram Lalu Lintas Ancaman Menuju Purwokerto")
-    
-    data_peta = []
-    for s in st.session_state.serangan:
-        # Warna Hologram: Cyan Terang jika diblokir, Merah Neon jika tembus
-        warna = [0, 245, 212, 230] if firewall_aktif else [255, 0, 85, 240]
-        data_peta.append({
-            "sumber": s["kota"],
-            "target": "SOC SMK Al Kautsar Purwokerto",
-            "lat_awal": s["lat"],
-            "lon_awal": s["lon"],
-            "lat_akhir": LAT_TARGET,
-            "lon_akhir": LON_TARGET,
-            "jenis": s["jenis"],
-            "ip": s["ip"],
-            "warna": warna
-        })
-    df_peta = pd.DataFrame(data_peta)
-    df_pusat = pd.DataFrame([{"nama": "PUSAT CYBER: SMK Al Kautsar Purwokerto", "lat": LAT_TARGET, "lon": LON_TARGET}])
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 10px;
+      background: #020b1a;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      margin: 8px 0 14px 0;
+      outline: none;
+    }
 
-    layer_arc = pdk.Layer(
-        "ArcLayer",
-        data=df_peta,
-        get_source_position=["lon_awal", "lat_awal"],
-        get_target_position=["lon_akhir", "lat_akhir"],
-        get_source_color=[255, 190, 11, 220],
-        get_target_color="warna",
-        get_width=4,
-        get_tilt=18,
-        pickable=True,
-    )
-    layer_attacker = pdk.Layer(
-        "ScatterplotLayer",
-        data=df_peta,
-        get_position=["lon_awal", "lat_awal"],
-        get_color=[255, 0, 110, 220],
-        get_radius=190000,
-        pickable=True,
-    )
-    layer_center = pdk.Layer(
-        "ScatterplotLayer",
-        data=df_pusat,
-        get_position=["lon", "lat"],
-        get_color=[0, 245, 212, 255],
-        get_radius=280000,
-        pickable=True,
-    )
+    .status-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      font-weight: bold;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+    .status-on { background: rgba(0,255,136,0.2); color: var(--green); border: 1px solid var(--green); }
+    .status-off { background: rgba(255,42,85,0.25); color: var(--red); border: 1px solid var(--red); animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: 0.4; } }
 
-    view = pdk.ViewState(latitude=5.0, longitude=105.0, zoom=1.8, pitch=40)
-    st.pydeck_chart(pdk.Deck(
-        layers=[layer_arc, layer_attacker, layer_center],
-        initial_view_state=view,
-        map_style="dark",
-        tooltip={"text": "PERETAS: {sumber}\nIP: {ip}\nSERANGAN: {jenis}\nTARGET: {target}"}
-    ))
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid rgba(0, 243, 255, 0.3); padding: 8px; text-align: left; }
+    th { background: rgba(0, 243, 255, 0.15); }
+  </style>
+</head>
+<body>
+  <canvas id="matrixCanvas"></canvas>
+  <div class="scanline"></div>
 
-    st.markdown("#### 📟 Log Sistem Pertahanan Otomatis (Real-Time)")
-    log_output = ""
-    for row in data_peta:
-        if firewall_aktif:
-            log_output += f"[BLOCKED] {row['jenis']} dari {row['sumber']} ({row['ip']}) -> Diblokir Firewall Purwokerto!\n"
-        else:
-            log_output += f"[BREACH WARNING] {row['jenis']} dari {row['sumber']} ({row['ip']}) -> MENEMBUS JARINGAN LOKAL!\n"
-    st.code(log_output, language="bash")
+  <header>
+    <h1>🛡️ CYBER DEFENSE HOLOGRAM CENTER</h1>
+    <p>PUSAT PERTAHANAN SIBER: SMK AL KAUTSAR PURWOKERTO — BANYUMAS, JAWA TENGAH (-7.4244, 109.2302)</p>
+  </header>
 
-# ==========================================================
-# TAB 2: SIMULASI CLOUD SECURITY (IAM & CLOUD STORAGE)
-# ==========================================================
-with tab_cloud:
-    st.subheader("☁️ Simulasi Keamanan Infrastruktur Cloud Sekolah")
-    col_c1, col_c2 = st.columns(2)
-    
-    with col_c1:
-        st.markdown('<div class="holo-box"><b>1. Cloud Storage Bucket Guard (Anti Kebocoran Data)</b><br>Menguji apakah database nilai & data siswa di Cloud aman dari akses publik ilegal.</div>', unsafe_allow_html=True)
-        izin_bucket = st.radio("Pengaturan Akses Cloud Storage:", ["Private (Hanya Admin Terenkripsi)", "Public Read/Write (Salah Konfigurasi)"])
-        if izin_bucket == "Private (Hanya Admin Terenkripsi)":
-            st.success("✅ AMAN: Enkripsi Server-Side aktif. Peretas dari luar negeri ditolak (HTTP 403 Forbidden).")
-        else:
-            st.error("🚨 BAHAYA KEBOCORAN DATA: Seluruh file di Cloud bisa diunduh siapa saja di internet!")
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openTab('tab-map', this)">🌍 1. Peta Serangan Global</button>
+    <button class="tab-btn" onclick="openTab('tab-cloud', this)">☁️ 2. Simulasi Cloud Security</button>
+    <button class="tab-btn" onclick="openTab('tab-brute', this)">⚡ 3. Live Brute-Force & Hash</button>
+    <button class="tab-btn" onclick="openTab('tab-quiz', this)">🏆 4. Kuis Phishing & Leaderboard</button>
+  </div>
 
-    with col_c2:
-        st.markdown('<div class="holo-box"><b>2. Simulasi Cloud IAM & Zero-Trust Login</b><br>Menguji percobaan masuk akun admin Cloud menggunakan password curian.</div>', unsafe_allow_html=True)
-        user_login = st.text_input("Username Admin Cloud:", value="admin_alkautsar")
-        if st.button("🔐 Uji Coba Akses Masuk Cloud"):
-            if cloud_iam_mfa:
-                st.success(f"🛡️ AKSES DITOLAK: Password benar, namun peretas gagal melewati verifikasi OTP / Hardware Key (MFA) milik {user_login}!")
-            else:
-                st.error(f"💥 AKUN TERBOBOL: Karena MFA dimatikan di sidebar, peretas berhasil mengambil alih server Cloud {user_login}!")
+  <div class="container">
+    <!-- TAB 1: PETA SERANGAN GLOBAL -->
+    <div id="tab-map" class="tab-content active">
+      <div class="grid-2">
+        <div class="holo-card">
+          <h2>📡 LIVE THREAT MAP — TARGET: SMK AL KAUTSAR PURWOKERTO</h2>
+          <div id="map"></div>
+          <div style="margin-top: 12px;">
+            <button class="btn-action btn-danger" onclick="triggerAttack()">🚨 LUNCURKAN SERANGAN SIMULASI</button>
+            <button class="btn-action" onclick="toggleFirewall()">🛡️ AKTIF / MATIKAN FIREWALL</button>
+            <button class="btn-action" onclick="clearAttacks()">🧹 BERSIHKAN PETA</button>
+          </div>
+        </div>
 
-# ==========================================================
-# TAB 3: KRIPTOGRAFI & TOKEN KEAMANAN
-# ==========================================================
-with tab_kripto:
-    st.subheader("🔐 Generator Kunci Kriptografi & SHA-256 Hashing")
-    teks_rahasia = st.text_input("Masukkan data sensitif untuk dienkripsi (Hash SHA-256):", value="Server_SMK_AlKautsar_2026")
-    if teks_rahasia:
-        hasil_hash = hashlib.sha256(teks_rahasia.encode()).hexdigest()
-        token_aman = secrets.token_hex(16)
-        st.write("**Sidik Jari Digital (SHA-256):**")
-        st.code(hasil_hash, language="bash")
-        st.write("**Session Token Acak (Kriptografi `secrets`):**")
-        st.code(token_aman, language="bash")
+        <div>
+          <div class="holo-card">
+            <h2>⚙️ STATUS PERTAHANAN SOC</h2>
+            <div id="fw-status" class="status-badge status-on">FIREWALL & IPS: AKTIF (TERLINDUNGI)</div>
+            <p style="font-size: 0.85rem; margin-bottom: 10px;">
+              Sistem memantau lalu lintas masuk dari luar pulau (Sumatera, Kalimantan, Sulawesi, Papua) dan luar negeri (Rusia, Tiongkok, AS, Brasil).
+            </p>
+            <div class="log-box" id="soc-log">
+              <div class="log-safe">[SYSTEM] SOC SMK Al Kautsar Purwokerto siap beroperasi...</div>
+            </div>
+          </div>
 
+          <div class="holo-card" style="text-align: center;">
+            <h2>📱 SCAN QR UNTUK AKSES HP</h2>
+            <div id="qrcode" style="display: flex; justify-content: center; background: #fff; padding: 10px; width: fit-content; margin: 10px auto; border-radius: 4px;"></div>
+            <p style="font-size: 0.8rem;">Scan menggunakan kamera HP untuk membuka simulasi ini di perangkat pengunjung.</p>
+          </div>
+        </div>
+      </div>
+    </div>
 
-•	
+    <!-- TAB 2: CLOUD SECURITY -->
+    <div id="tab-cloud" class="tab-content">
+      <div class="holo-card">
+        <h2>☁️ SIMULASI KEAMANAN CLOUD STORAGE (S3 BUCKET / GOOGLE CLOUD)</h2>
+        <p style="margin-bottom: 15px;">Uji dampak kesalahan konfigurasi izin akses pada server Cloud sekolah:</p>
+        
+        <button class="btn-action btn-danger" onclick="setCloudMode('public')">🔓 SET KE PUBLIC (BOCOR)</button>
+        <button class="btn-action" onclick="setCloudMode('private')">🔒 SET KE PRIVATE + ENKRIPSI AES-256</button>
+
+        <div id="cloud-result" style="margin-top: 15px; padding: 15px; border: 1px solid var(--green); background: rgba(0,255,136,0.08);">
+          <strong style="color: var(--green);">✅ STATUS CLOUD: PRIVATE & TERENKRIPSI</strong>
+          <p style="margin-top: 8px; font-size: 0.9rem;">Akses publik ditolak (HTTP 403 Forbidden). Hanya admin dengan kunci IAM & MFA yang dapat membuka database siswa.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: LIVE BRUTE FORCE & HASH -->
+    <div id="tab-brute" class="tab-content">
+      <div class="grid-2">
+        <div class="holo-card">
+          <h2>⚡ SIMULASI PERETASAN PIN / PASSWORD (BRUTE-FORCE)</h2>
+          <p style="font-size: 0.85rem;">Masukkan 4 digit angka (contoh: 4829) untuk melihat kecepatan komputer menebaknya:</p>
+          <input type="text" id="pin-input" maxlength="4" placeholder="Masukkan 4 digit angka..." />
+          <button class="btn-action btn-danger" onclick="startBruteForce()">💥 MULAI CRACKING</button>
+          <div id="brute-output" class="log-box" style="height: 150px; margin-top: 12px;">Menunggu target PIN...</div>
+        </div>
+
+        <div class="holo-card">
+          <h2>🔐 GENERATOR SIDIK JARI DIGITAL (SHA-256)</h2>
+          <p style="font-size: 0.85rem;">Ketik teks apa saja untuk melihat bagaimana kriptografi mengacak data:</p>
+          <input type="text" id="hash-input" oninput="generateHash()" placeholder="Ketik pesan atau password di sini..." />
+          <p style="font-size: 0.8rem;">Hasil Enkripsi SHA-256:</p>
+          <div id="hash-output" style="word-break: break-all; background: #01050c; padding: 10px; border: 1px solid var(--cyan); margin-top: 6px; font-size: 0.85rem;">
+            e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: KUIS PHISHING & LEADERBOARD -->
+    <div id="tab-quiz" class="tab-content">
+      <div class="grid-2">
+        <div class="holo-card">
+          <h2>🎣 TANTANGAN DETEKSI PHISHING</h2>
+          <label>Nama Pengunjung:</label>
+          <input type="text" id="player-name" placeholder="Masukkan namamu..." />
+          
+          <div style="background: rgba(0,243,255,0.08); padding: 12px; border-left: 3px solid var(--cyan); margin-bottom: 12px;">
+            <strong>Studi Kasus:</strong><br/>
+            "Selamat! Nomor Anda memenangkan undian Rp 25 Juta. Segera instal file <code>Undian_Resmi_2026.apk</code> yang terlampir untuk mencairkan dana."
+          </div>
+
+          <label>Analisis Pesan Tersebut:</label>
+          <select id="quiz-answer">
+            <option value="aman">✅ Pesan Asli & Aman untuk Diinstal</option>
+            <option value="phishing">🚨 Berbahaya! Modus Penipuan Malware APK</option>
+          </select>
+
+          <button class="btn-action" onclick="submitQuiz()">KIRIM JAWABAN</button>
+          <div id="quiz-feedback" style="margin-top: 12px; font-weight: bold;"></div>
+        </div>
+
+        <div class="holo-card">
+          <h2>🏆 PAPAN SKOR DEFENDER TERBAIK</h2>
+          <table>
+            <thead>
+              <tr><th>Nama</th><th>Status</th><th>Skor</th></tr>
+            </thead>
+            <tbody id="leaderboard-body">
+              <tr><td>Admin SMK Al Kautsar</td><td>Cyber Defender</td><td>100</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. EFEK MATRIX RAIN
+    const canvas = document.getElementById('matrixCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const letters = "010101SMKALKAUTSARPURWOKERTOCYBERSECURITY";
+    const fontSize = 14;
+    const columns = canvas.width / fontSize;
+    const drops = Array(Math.floor(columns)).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = "rgba(3, 9, 20, 0.08)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#00f3ff";
+      ctx.font = fontSize + "px monospace";
+      for (let i = 0; i < drops.length; i++) {
+        const text = letters.charAt(Math.floor(Math.random() * letters.length));
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 45);
+
+    // 2. SISTEM SUARA SIRINE ALARM (WEB AUDIO API TANPA FILE EKSTERNAL)
+    function playSiren(isDanger) {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isDanger ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(isDanger ? 600 : 880, audioCtx.currentTime);
+        if (isDanger) {
+          osc.frequency.linearRampToValueAtTime(950, audioCtx.currentTime + 0.25);
+          osc.frequency.linearRampToValueAtTime(550, audioCtx.currentTime + 0.5);
+        }
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.55);
+      } catch (e) {}
+    }
+
+    // 3. NAVIGASI TAB
+    function openTab(tabId, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      if (tabId === 'tab-map') setTimeout(() => map.invalidateSize(), 200);
+    }
+
+    // 4. PETA DUNIA & SERANGAN KE PURWOKERTO
+    const targetCoords = [-7.4244, 109.2302]; // SMK Al Kautsar Purwokerto
+    const map = L.map('map').setView([2.0, 105.0], 3);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    }).addTo(map);
+
+    // Marker Pusat Purwokerto
+    L.circleMarker(targetCoords, {
+      radius: 10, color: '#00f3ff', fillColor: '#00f3ff', fillOpacity: 0.9
+    }).addTo(map).bindPopup("<b>PUSAT PERTAHANAN SIBER</b><br>SMK Al Kautsar Purwokerto, Banyumas").openPopup();
+
+    const attackers = [
+      { name: "Medan, Sumatera", coords: [3.5952, 98.6722], type: "DDoS Attack", ip: "103.145.22.18" },
+      { name: "Balikpapan, Kalimantan", coords: [-1.2379, 116.8529], type: "Brute-Force SSH", ip: "36.82.110.44" },
+      { name: "Jayapura, Papua", coords: [-2.5916, 140.6690], type: "Port Scanning", ip: "180.252.88.12" },
+      { name: "Moskow, Rusia", coords: [55.7558, 37.6173], type: "Ransomware Payload", ip: "185.220.101.4" },
+      { name: "Beijing, Tiongkok", coords: [39.9042, 116.4074], type: "SQL Injection", ip: "223.5.5.89" },
+      { name: "New York, Amerika Serikat", coords: [40.7128, -74.0060], type: "Botnet Probe", ip: "192.0.2.146" }
+    ];
+
+    let firewallActive = true;
+    let attackLayers = [];
+
+    function toggleFirewall() {
+      firewallActive = !firewallActive;
+      const badge = document.getElementById('fw-status');
+      if (firewallActive) {
+        badge.className = "status-badge status-on";
+        badge.innerText = "FIREWALL & IPS: AKTIF (TERLINDUNGI)";
+        addLog("[DEFENSE] Sistem pertahanan otomatis diaktifkan kembali.", "log-safe");
+      } else {
+        badge.className = "status-badge status-off";
+        badge.innerText = "FIREWALL: NONAKTIF (SISTEM RENTAN!)";
+        playSiren(true);
+        addLog("[WARNING] PERINGATAN! Firewall dimatikan. Server Purwokerto terbuka!", "log-danger");
+      }
+    }
+
+    function triggerAttack() {
+      const atk = attackers[Math.floor(Math.random() * attackers.length)];
+      const lineColor = firewallActive ? '#00ff88' : '#ff2a55';
+      
+      const marker = L.circleMarker(atk.coords, {
+        radius: 7, color: '#ff9900', fillColor: '#ff5500', fillOpacity: 0.9
+      }).addTo(map).bindPopup(`<b>Sumber: ${atk.name}</b><br>IP: ${atk.ip}<br>Jenis: ${atk.type}`);
+
+      const line = L.polyline([atk.coords, targetCoords], {
+        color: lineColor, weight: 3, dashArray: '6, 6'
+      }).addTo(map);
+
+      attackLayers.push(marker, line);
+      playSiren(!firewallActive);
+
+      if (firewallActive) {
+        addLog(`[BLOCKED] ${atk.type} dari ${atk.name} (${atk.ip}) -> DIBLOKIR IPS Purwokerto!`, "log-safe");
+      } else {
+        addLog(`[BREACH ALERT] ${atk.type} dari ${atk.name} (${atk.ip}) -> MENEMBUS SERVER!`, "log-danger");
+      }
+    }
+
+    function clearAttacks() {
+      attackLayers.forEach(layer => map.removeLayer(layer));
+      attackLayers = [];
+      addLog("[SYSTEM] Tampilan radar peta dibersihkan.", "log-safe");
+    }
+
+    function addLog(msg, cls) {
+      const box = document.getElementById('soc-log');
+      const time = new Date().toLocaleTimeString();
+      box.innerHTML = `<div class="${cls}">[${time}] ${msg}</div>` + box.innerHTML;
+    }
+
+    // 5. QR CODE OTOMATIS
+    new QRCode(document.getElementById("qrcode"), {
+      text: window.location.href,
+      width: 110,
+      height: 110
+    });
+
+    // 6. SIMULASI CLOUD SECURITY
+    function setCloudMode(mode) {
+      const res = document.getElementById('cloud-result');
+      if (mode === 'public') {
+        playSiren(true);
+        res.style.borderColor = "var(--red)";
+        res.style.background = "rgba(255,42,85,0.15)";
+        res.innerHTML = `<strong style="color: var(--red);">🚨 BAHAYA: CLOUD STORAGE TERBUKA UNTUK PUBLIK!</strong>
+          <p style="margin-top:8px; font-size:0.9rem;">Peretas di internet dapat mengunduh file <code>data_nilai_siswa.sql</code> dan <code>config_server.env</code> tanpa password!</p>`;
+      } else {
+        res.style.borderColor = "var(--green)";
+        res.style.background = "rgba(0,255,136,0.08)";
+        res.innerHTML = `<strong style="color: var(--green);">✅ STATUS CLOUD: PRIVATE & TERENKRIPSI AES-256</strong>
+          <p style="margin-top:8px; font-size:0.9rem;">Akses publik ditolak (HTTP 403 Forbidden). Hanya admin terverifikasi MFA yang dapat mengakses data.</p>`;
+      }
+    }
+
+    // 7. BRUTE FORCE & HASH SHA-256
+    function startBruteForce() {
+      const pin = document.getElementById('pin-input').value;
+      const out = document.getElementById('brute-output');
+      if (!/^\d{4}$/.test(pin)) {
+        out.innerHTML = "<span class='log-danger'>Masukkan tepat 4 digit angka (0000 - 9999)!</span>";
+        return;
+      }
+      const startTime = performance.now();
+      let attempts = 0;
+      for (let i = 0; i <= 9999; i++) {
+        attempts++;
+        const guess = i.toString().padStart(4, '0');
+        if (guess === pin) {
+          const duration = ((performance.now() - startTime) / 1000).toFixed(4);
+          playSiren(true);
+          out.innerHTML = `<span class="log-danger">[+] TARGET PIN DITEMUKAN: <b>${guess}</b></span><br/>
+            [+] Total Percobaan: ${attempts} kombinasi<br/>
+            [+] Waktu Dibutuhkan: <b>${duration} detik</b><br/>
+            [+] Kesimpulan: PIN 4 angka sangat mudah dibobol komputer!`;
+          break;
+        }
+      }
+    }
+
+    async function generateHash() {
+      const text = document.getElementById('hash-input').value;
+      const msgBuffer = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      document.getElementById('hash-output').innerText = hashHex;
+    }
+
+    // 8. KUIS PHISHING & LEADERBOARD
+    function submitQuiz() {
+      const name = document.getElementById('player-name').value.trim() || "Pengunjung Anonim";
+      const ans = document.getElementById('quiz-answer').value;
+      const fb = document.getElementById('quiz-feedback');
+      const tbody = document.getElementById('leaderboard-body');
+
+      if (ans === 'phishing') {
+        fb.style.color = "var(--green)";
+        fb.innerText = "🎉 BENAR! File .apk dari sumber tak dikenal adalah malware pencuri data M-Banking & OTP.";
+        tbody.innerHTML += `<tr><td>${name}</td><td style="color:var(--green)">Cyber Defender</td><td>100</td></tr>`;
+      } else {
+        playSiren(true);
+        fb.style.color = "var(--red)";
+        fb.innerText = "⚠️ SALAH! Menginstal file .apk sembarangan akan membuat HP diretas.";
+        tbody.innerHTML += `<tr><td>${name}</td><td style="color:var(--red)">Terkena Phishing</td><td>0</td></tr>`;
+      }
+    }
+  </script>
+</body>
+</html>
